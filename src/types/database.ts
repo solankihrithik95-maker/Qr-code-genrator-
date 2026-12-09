@@ -15,7 +15,7 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
-export interface Database {
+export type Database = {
   public: {
     Tables: {
       restaurants: {
@@ -270,11 +270,19 @@ export interface Database {
     Views: Record<string, never>;
     Functions: {
       current_user_restaurant_id: {
-        Args: Record<PropertyKey, never>;
+        Args: Record<string, never>;
         Returns: string | null;
       };
+      create_restaurant_for_current_user: {
+        Args: {
+          p_name: string;
+          p_slug: string;
+          p_google_review_url: string;
+          p_default_language?: ReviewLanguage;
+          p_description?: string | null;
+        };
+        Returns: Database["public"]["Tables"]["restaurants"]["Row"];
+      };
     };
-    Enums: Record<string, never>;
-    CompositeTypes: Record<string, never>;
   };
-}
+};

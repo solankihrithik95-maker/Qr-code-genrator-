@@ -44,7 +44,7 @@ Check `http://localhost:3000/api/health` to verify environment readiness.
 ## Build Roadmap Status
 
 - [x] Phase 1: Project setup, TypeScript domain types, validators, UI primitives, health API
-- [ ] Phase 2: Supabase schema, authentication & RLS
+- [x] Phase 2: Supabase schema, authentication, RLS policies, storage bucket & Apnaa Thhikaanaa seed
 - [ ] Phase 3: Restaurant admin dashboard & settings
 - [ ] Phase 4: Menu management
 - [ ] Phase 5: Public customer QR landing page (`/r/[slug]`)

@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { CheckCircle2, QrCode, ShieldCheck, Sparkles, UtensilsCrossed } from "lucide-react";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button";
 
 const CUSTOMER_STEPS = [
   {
@@ -59,18 +61,24 @@ export default function HomePage() {
           </div>
 
           <nav className="flex items-center gap-3 text-sm font-medium text-ink-muted">
-            <a href="#workflow" className="hover:text-ink transition-colors">
+            <a href="#workflow" className="hidden sm:inline hover:text-ink transition-colors">
               15s Flow
             </a>
-            <a href="#compliance" className="hover:text-ink transition-colors">
+            <a href="#compliance" className="hidden sm:inline hover:text-ink transition-colors">
               Policy Compliance
             </a>
-            <a
-              href="/api/health"
-              className="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors"
+            <Link
+              href="/login"
+              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors"
             >
-              System Health
-            </a>
+              Sign In
+            </Link>
+            <Link
+              href="/signup"
+              className={buttonClasses({ variant: "primary", size: "sm" })}
+            >
+              Get Started
+            </Link>
           </nav>
         </div>
       </header>
@@ -78,7 +86,7 @@ export default function HomePage() {
       <main className="flex-1">
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
           <div className="max-w-3xl space-y-6">
-            <Badge variant="brand">Phase 1 Active • Built for Apnaa Thhikaanaa & SaaS</Badge>
+            <Badge variant="brand">Phase 2 Connected • Supabase Auth & Multi-Tenant RLS</Badge>
             <h1 className="text-4xl font-bold tracking-tight text-ink sm:text-5xl leading-[1.12]">
               Turn every table QR scan into an authentic Google review draft in{" "}
               <span className="text-brand">10–15 seconds</span>.
@@ -89,6 +97,20 @@ export default function HomePage() {
               Hindi, or Hinglish, and post directly on Google—without violating
               Google review policies.
             </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/signup"
+                className={buttonClasses({ variant: "primary", size: "lg" })}
+              >
+                Register Your Restaurant
+              </Link>
+              <Link
+                href="/dashboard"
+                className={buttonClasses({ variant: "outline", size: "lg" })}
+              >
+                Open Admin Dashboard
+              </Link>
+            </div>
             <div className="flex flex-wrap items-center gap-3 pt-1 text-sm text-ink-muted">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-1.5 border border-border-subtle">
                 <ShieldCheck className="h-4 w-4 text-emerald-700" />
