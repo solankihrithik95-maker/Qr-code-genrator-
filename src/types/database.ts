@@ -1,0 +1,280 @@
+import type {
+  AdminRole,
+  GenerationSource,
+  QrEventType,
+  ReviewLanguage,
+  ReviewStyle,
+  SelectedMenuItemSnapshot,
+} from "./domain";
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export interface Database {
+  public: {
+    Tables: {
+      restaurants: {
+        Row: {
+          id: string;
+          name: string;
+          slug: string;
+          logo_url: string | null;
+          description: string | null;
+          google_review_url: string;
+          default_language: ReviewLanguage;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          slug: string;
+          logo_url?: string | null;
+          description?: string | null;
+          google_review_url: string;
+          default_language?: ReviewLanguage;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          slug?: string;
+          logo_url?: string | null;
+          description?: string | null;
+          google_review_url?: string;
+          default_language?: ReviewLanguage;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          id: string;
+          user_id: string;
+          restaurant_id: string;
+          role: AdminRole;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          restaurant_id: string;
+          role?: AdminRole;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          restaurant_id?: string;
+          role?: AdminRole;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profiles_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      menu_categories: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          name: string;
+          display_order: number;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          name: string;
+          display_order?: number;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          name?: string;
+          display_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_categories_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      menu_items: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          category_id: string | null;
+          name: string;
+          description: string | null;
+          image_url: string | null;
+          is_active: boolean;
+          display_order: number;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          category_id?: string | null;
+          name: string;
+          description?: string | null;
+          image_url?: string | null;
+          is_active?: boolean;
+          display_order?: number;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          category_id?: string | null;
+          name?: string;
+          description?: string | null;
+          image_url?: string | null;
+          is_active?: boolean;
+          display_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_items_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "menu_items_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      review_sessions: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          selected_items: SelectedMenuItemSnapshot[];
+          language: ReviewLanguage;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          selected_items?: SelectedMenuItemSnapshot[];
+          language: ReviewLanguage;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          selected_items?: SelectedMenuItemSnapshot[];
+          language?: ReviewLanguage;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "review_sessions_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      review_drafts: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          session_id: string;
+          draft_text: string;
+          style: ReviewStyle;
+          generation_source: GenerationSource;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          session_id: string;
+          draft_text: string;
+          style?: ReviewStyle;
+          generation_source?: GenerationSource;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          session_id?: string;
+          draft_text?: string;
+          style?: ReviewStyle;
+          generation_source?: GenerationSource;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "review_drafts_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "review_drafts_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "review_sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      qr_events: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          event_type: QrEventType;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          event_type: QrEventType;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          event_type?: QrEventType;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "qr_events_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: Record<string, never>;
+    Functions: {
+      current_user_restaurant_id: {
+        Args: Record<PropertyKey, never>;
+        Returns: string | null;
+      };
+    };
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+}
