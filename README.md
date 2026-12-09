@@ -45,7 +45,7 @@ Check `http://localhost:3000/api/health` to verify environment readiness.
 
 - [x] Phase 1: Project setup, TypeScript domain types, validators, UI primitives, health API
 - [x] Phase 2: Supabase schema, authentication, RLS policies, storage bucket & Apnaa Thhikaanaa seed
-- [ ] Phase 3: Restaurant admin dashboard & settings
+- [x] Phase 3: Restaurant admin dashboard, sidebar shell, logo upload & settings
 - [ ] Phase 4: Menu management
 - [ ] Phase 5: Public customer QR landing page (`/r/[slug]`)
 - [ ] Phase 6: Fast review draft generation (Gemini + fallback)
