@@ -9,6 +9,7 @@ import {
   Printer,
   QrCode,
 } from "lucide-react";
+import { AGENCY_NAME } from "@/lib/brand";
 import { buildRestaurantQrUrl, generateQrDataUrl } from "@/lib/qr/generate-qr";
 import { copyTextToClipboard } from "@/lib/utils/clipboard";
 import type { Restaurant } from "@/types/domain";
@@ -149,7 +150,12 @@ export function QrStudio({
       // Footer path pill
       ctx.fillStyle = "#8C7F75";
       ctx.font = "500 22px monospace";
-      ctx.fillText(`/r/${restaurant.slug}`, 450, 1065, 740);
+      ctx.fillText(`/r/${restaurant.slug}`, 450, 1045, 740);
+
+      // Subtle agency credit
+      ctx.fillStyle = "#A3968C";
+      ctx.font = "500 20px system-ui, -apple-system, sans-serif";
+      ctx.fillText(`Powered by ${AGENCY_NAME}`, 450, 1095, 740);
 
       const standeeDataUrl = canvas.toDataURL("image/png");
       const link = document.createElement("a");
@@ -325,6 +331,9 @@ export function QrStudio({
             </p>
             <p className="mt-4 rounded-full bg-canvas px-3 py-1 font-mono text-[11px] text-ink-subtle">
               /r/{restaurant.slug}
+            </p>
+            <p className="mt-2 text-[10px] font-medium tracking-wide text-ink-subtle">
+              Powered by {AGENCY_NAME}
             </p>
           </div>
         </div>

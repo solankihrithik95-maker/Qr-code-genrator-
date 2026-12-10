@@ -14,6 +14,7 @@ import {
   UtensilsCrossed,
   X,
 } from "lucide-react";
+import { AGENCY_NAME, AGENCY_WEBSITE_URL, PRODUCT_NAME } from "@/lib/brand";
 import type { AdminRole, Restaurant } from "@/types/domain";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui";
@@ -142,6 +143,17 @@ export function DashboardShell({
             Sign Out
           </Button>
         </form>
+
+        <p className="px-2 text-center text-[11px] text-ink-subtle">
+          <a
+            href={AGENCY_WEBSITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-ink transition-colors"
+          >
+            {PRODUCT_NAME} • {AGENCY_NAME}
+          </a>
+        </p>
       </div>
     </div>
   );

@@ -364,7 +364,7 @@ BEGIN
     'Apnaa Thhikaanaa',
     'apnaa-thhikaanaa',
     'Pure Veg South Indian, Mumbai Pav Bhaji & Indo-Chinese • SV Road, Dahisar East',
-    'https://www.google.com/maps/search/?api=1&query=Apnaa+Thhikaanaa+SV+Road+Dahisar+East+Mumbai',
+    'https://g.page/r/CeMBa4QMhN3gEAI/review',
     'hinglish'
   )
   ON CONFLICT (slug) DO NOTHING;

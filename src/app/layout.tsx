@@ -16,11 +16,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Thhikaanaa Review QR | Fast Restaurant Google Review Assistant",
-    template: "%s | Thhikaanaa Review QR",
+    default: "Motive Review QR | Restaurant Google Review Assistant by Motive Media",
+    template: "%s | Motive Review QR",
   },
   description:
-    "Mobile-first, policy-compliant QR review assistant helping restaurant diners turn selected dishes into authentic Google review drafts in 10–15 seconds.",
+    "Mobile-first, policy-compliant QR review assistant by Motive Media helping restaurant diners turn ordered dishes into authentic Google review drafts in 10–15 seconds.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

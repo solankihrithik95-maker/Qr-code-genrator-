@@ -1,7 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { QrCode } from "lucide-react";
+import {
+  AGENCY_NAME,
+  BRAND_LOGO_PATH,
+  PRODUCT_NAME,
+} from "@/lib/brand";
 import { getSupabasePublicConfig } from "@/lib/env";
 import { getAuthenticatedAdminContext } from "@/lib/auth/restaurant-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
@@ -28,12 +32,17 @@ async function LoginContent({
   return (
     <Card className="mx-auto w-full max-w-md">
       <CardHeader className="text-center">
-        <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-2xl bg-brand text-white">
-          <QrCode className="h-5 w-5" />
+        <div className="mx-auto mb-3 h-14 w-14 overflow-hidden rounded-2xl border border-border-subtle bg-white p-1 shadow-xs">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={BRAND_LOGO_PATH}
+            alt={`${AGENCY_NAME} logo`}
+            className="h-full w-full object-contain"
+          />
         </div>
-        <CardTitle className="text-2xl">Restaurant Admin Sign In</CardTitle>
+        <CardTitle className="text-2xl">{PRODUCT_NAME}</CardTitle>
         <CardDescription>
-          Manage your menu, Google Review link, QR codes, and scan analytics.
+          Restaurant Admin Sign In • Powered by {AGENCY_NAME}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -58,7 +67,7 @@ export default function LoginPage({
           href="/"
           className="text-sm font-medium text-ink-muted hover:text-ink transition-colors"
         >
-          ← Back to MenuReview QR
+          ← Back to {PRODUCT_NAME}
         </Link>
       </div>
       <Suspense

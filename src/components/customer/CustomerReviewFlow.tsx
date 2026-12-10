@@ -9,6 +9,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { AGENCY_NAME, AGENCY_WEBSITE_URL, PRODUCT_NAME } from "@/lib/brand";
 import { validateGoogleReviewUrl } from "@/lib/validators/google-url";
 import {
   LANGUAGE_LABELS,
@@ -416,6 +417,19 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
           </div>
         )}
       </main>
+
+      {/* Subtle Motive Media Brand Footer */}
+      <footer className="pb-24 pt-2 text-center text-[11px] text-ink-subtle">
+        Powered by{" "}
+        <a
+          href={AGENCY_WEBSITE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-ink-muted hover:text-ink underline underline-offset-2"
+        >
+          {PRODUCT_NAME} • {AGENCY_NAME}
+        </a>
+      </footer>
 
       {/* Sticky Bottom Action Bar during Dish Selection */}
       {step === "select" && (
