@@ -27,7 +27,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 GEMINI_API_KEY=your-gemini-api-key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 > **Security**: Never commit `.env.local` and never prefix `SUPABASE_SERVICE_ROLE_KEY` or `GEMINI_API_KEY` with `NEXT_PUBLIC_`.
@@ -48,7 +48,7 @@ Check `http://localhost:3000/api/health` to verify environment readiness.
 - [x] Phase 3: Restaurant admin dashboard, sidebar shell, logo upload & settings
 - [x] Phase 4: Menu management (categories, dishes, food photos, active toggles)
 - [x] Phase 5: Public customer QR landing page (`/r/[slug]`)
-- [ ] Phase 6: Fast review draft generation (Gemini + fallback)
+- [x] Phase 6: Fast review draft generation (Gemini `gemini-3.5-flash-lite` + grounded fallback)
 - [ ] Phase 7: Copy & Google review link integration
 - [ ] Phase 8: Dynamic QR generation
 - [ ] Phase 9: Analytics

@@ -5,7 +5,9 @@ import {
   ArrowLeft,
   ArrowRight,
   ExternalLink,
+  RefreshCw,
   ShieldCheck,
+  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -13,14 +15,22 @@ import {
   REVIEW_LANGUAGES,
   REVIEW_STYLES,
   STYLE_LABELS,
+  type GenerationSource,
   type PublicRestaurantData,
   type ReviewLanguage,
   type ReviewStyle,
 } from "@/types/domain";
 import { cn } from "@/lib/utils/cn";
-import { Badge, Button, Card, CardContent } from "@/components/ui";
+import { Badge, Button, Card, CardContent, StatusBanner } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/button";
 import { DishSelector } from "./DishSelector";
+
+const NEUTRAL_CONTEXT_CHIPS = [
+  "Dine-in visit",
+  "Takeaway order",
+  "With family",
+  "Quick meal",
+] as const;
 
 export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
   const { restaurant, categories, items } = data;
@@ -32,6 +42,12 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
   );
   const [style, setStyle] = useState<ReviewStyle>("natural");
   const [experienceNote, setExperienceNote] = useState("");
+
+  const [generating, setGenerating] = useState(false);
+  const [draftText, setDraftText] = useState("");
+  const [generationSource, setGenerationSource] =
+    useState<GenerationSource | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const selectedItems = useMemo(() => {
     const idSet = new Set(selectedIds);
@@ -46,6 +62,56 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
           ? [...prev, itemId]
           : prev,
     );
+  }
+
+  function appendContextChip(chip: string) {
+    setExperienceNote((prev) => {
+      const trimmed = prev.trim();
+      if (!trimmed) return chip;
+      if (trimmed.toLowerCase().includes(chip.toLowerCase())) return prev;
+      const next = `${trimmed}, ${chip}`;
+      return next.length <= 240 ? next : prev;
+    });
+  }
+
+  async function handleGenerateDraft() {
+    setErrorMessage(null);
+    setGenerating(true);
+
+    try {
+      const response = await fetch("/api/reviews/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          restaurantSlug: restaurant.slug,
+          selectedItemIds: selectedIds,
+          language,
+          style,
+          experienceNote,
+        }),
+      });
+
+      const payload = (await response.json()) as {
+        ok?: boolean;
+        draftText?: string;
+        generationSource?: GenerationSource;
+        error?: string;
+      };
+
+      if (!response.ok || !payload.ok || !payload.draftText) {
+        setErrorMessage(
+          payload.error ?? "Unable to generate a draft right now. Please try again.",
+        );
+        return;
+      }
+
+      setDraftText(payload.draftText);
+      setGenerationSource(payload.generationSource ?? "fallback");
+    } catch {
+      setErrorMessage("Network error while generating draft. Please try again.");
+    } finally {
+      setGenerating(false);
+    }
   }
 
   const initials = restaurant.name
@@ -82,7 +148,7 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
               </p>
             ) : (
               <p className="text-xs text-ink-muted">
-                Tap what you enjoyed to share a quick Google review
+                Tap what you ordered to share a quick Google review
               </p>
             )}
           </div>
@@ -143,6 +209,10 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
               Change selected dishes
             </button>
 
+            {errorMessage && (
+              <StatusBanner tone="error">{errorMessage}</StatusBanner>
+            )}
+
             <Card>
               <CardContent className="p-4 sm:p-5 space-y-4">
                 <div>
@@ -159,7 +229,7 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
                     </div>
                   ) : (
                     <p className="mt-1 text-sm text-ink-muted">
-                      No specific dishes selected — general visit review.
+                      No specific dishes selected — general visit draft.
                     </p>
                   )}
                 </div>
@@ -222,35 +292,91 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
                   </div>
                 </div>
 
-                {/* Optional Honest Note */}
-                <div className="space-y-1.5">
+                {/* Optional Honest Context */}
+                <div className="space-y-2">
                   <label
                     htmlFor="customer_experience_note"
                     className="block text-xs font-semibold uppercase tracking-wider text-ink-muted"
                   >
-                    Optional Note (Honest Experience)
+                    Add Your Own Experience (Optional)
                   </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {NEUTRAL_CONTEXT_CHIPS.map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => appendContextChip(chip)}
+                        className="rounded-full border border-border-strong bg-canvas px-3 py-1 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer"
+                      >
+                        + {chip}
+                      </button>
+                    ))}
+                  </div>
                   <textarea
                     id="customer_experience_note"
                     rows={2}
                     maxLength={240}
                     value={experienceNote}
                     onChange={(e) => setExperienceNote(e.target.value)}
-                    placeholder="e.g., Quick lunch, enjoyed the chutney, or takeaway order..."
+                    placeholder="e.g., Crispy dosa, quick service, or anything honest you'd like mentioned..."
                     className="w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
                   />
                 </div>
 
-                {/* Phase 5 Direct Google Review Link Action */}
-                <div className="rounded-2xl bg-canvas p-4 space-y-3">
-                  <div className="flex items-start gap-2.5 text-xs text-ink-muted">
-                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-                    <p>
-                      Every customer receives equal access to Google Reviews.
-                      Share your genuine experience directly on{" "}
-                      <strong>{restaurant.name}</strong>&apos;s Google profile.
+                {/* 1-Tap Generate Button */}
+                <Button
+                  type="button"
+                  size="lg"
+                  fullWidth
+                  loading={generating}
+                  onClick={handleGenerateDraft}
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {draftText ? "Regenerate Review Draft" : "Generate Review Draft"}
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Editable Draft Result Card */}
+            {draftText && (
+              <Card className="border-brand/30">
+                <CardContent className="p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-ink">
+                      Your Review Draft (Editable)
                     </p>
+                    <div className="flex items-center gap-2">
+                      {generationSource && (
+                        <Badge
+                          variant={
+                            generationSource === "gemini" ? "brand" : "neutral"
+                          }
+                        >
+                          {generationSource === "gemini"
+                            ? "Gemini Draft"
+                            : "Quick Template"}
+                        </Badge>
+                      )}
+                      <button
+                        type="button"
+                        disabled={generating}
+                        onClick={handleGenerateDraft}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Retry
+                      </button>
+                    </div>
                   </div>
+
+                  <textarea
+                    rows={4}
+                    value={draftText}
+                    onChange={(e) => setDraftText(e.target.value)}
+                    aria-label="Editable review draft"
+                    className="w-full rounded-xl border border-border-strong bg-canvas px-3.5 py-3 text-sm leading-relaxed text-ink focus:border-brand focus:bg-surface focus:outline-none"
+                  />
+
                   <a
                     href={restaurant.google_review_url}
                     target="_blank"
@@ -264,9 +390,31 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
                     Open Google Reviews
                     <ExternalLink className="h-4 w-4" />
                   </a>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Equal Access Policy Footer */}
+            <div className="flex items-start gap-2.5 rounded-2xl bg-surface p-4 text-xs text-ink-muted border border-border-subtle">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+              <div className="space-y-2 flex-1">
+                <p>
+                  Every customer receives equal access to Google Reviews. Edit
+                  the draft freely so it reflects your genuine experience.
+                </p>
+                {!draftText && (
+                  <a
+                    href={restaurant.google_review_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                  >
+                    Or open Google Reviews directly
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </main>
