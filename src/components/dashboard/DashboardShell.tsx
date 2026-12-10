@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  ExternalLink,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -113,6 +114,20 @@ export function DashboardShell({
               </Link>
             );
           })}
+
+          <Link
+            href={`/r/${restaurant.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-surface-muted hover:text-ink transition-colors"
+          >
+            <span className="flex items-center gap-3">
+              <QrCode className="h-4 w-4 shrink-0 text-brand" />
+              <span>Preview Customer Page</span>
+            </span>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+          </Link>
         </nav>
 
         <div className="space-y-1">

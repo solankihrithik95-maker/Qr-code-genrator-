@@ -275,10 +275,15 @@ async function DashboardOverviewContent() {
                 <p className="mt-1 font-mono font-semibold text-ink">
                   /r/{restaurant.slug}
                 </p>
-                <p className="mt-1 text-xs text-ink-subtle">
-                  Public diner experience & QR generator activate in Phases 5
-                  and 8.
-                </p>
+                <Link
+                  href={`/r/${restaurant.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                >
+                  Preview customer page
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
               </div>
 
               <div className="rounded-xl bg-canvas p-4">

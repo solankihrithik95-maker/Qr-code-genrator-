@@ -47,7 +47,7 @@ Check `http://localhost:3000/api/health` to verify environment readiness.
 - [x] Phase 2: Supabase schema, authentication, RLS policies, storage bucket & Apnaa Thhikaanaa seed
 - [x] Phase 3: Restaurant admin dashboard, sidebar shell, logo upload & settings
 - [x] Phase 4: Menu management (categories, dishes, food photos, active toggles)
-- [ ] Phase 5: Public customer QR landing page (`/r/[slug]`)
+- [x] Phase 5: Public customer QR landing page (`/r/[slug]`)
 - [ ] Phase 6: Fast review draft generation (Gemini + fallback)
 - [ ] Phase 7: Copy & Google review link integration
 - [ ] Phase 8: Dynamic QR generation

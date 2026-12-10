@@ -86,7 +86,7 @@ export default function HomePage() {
       <main className="flex-1">
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
           <div className="max-w-3xl space-y-6">
-            <Badge variant="brand">Phase 2 Connected • Supabase Auth & Multi-Tenant RLS</Badge>
+            <Badge variant="brand">Live QR Menu Ready • Apnaa Thhikaanaa & Multi-Restaurant SaaS</Badge>
             <h1 className="text-4xl font-bold tracking-tight text-ink sm:text-5xl leading-[1.12]">
               Turn every table QR scan into an authentic Google review draft in{" "}
               <span className="text-brand">10–15 seconds</span>.
@@ -99,8 +99,14 @@ export default function HomePage() {
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
-                href="/signup"
+                href="/r/apnaa-thhikaanaa"
                 className={buttonClasses({ variant: "primary", size: "lg" })}
+              >
+                Try Apnaa Thhikaanaa QR Flow
+              </Link>
+              <Link
+                href="/signup"
+                className={buttonClasses({ variant: "secondary", size: "lg" })}
               >
                 Register Your Restaurant
               </Link>
