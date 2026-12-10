@@ -5,11 +5,11 @@ import {
   ArrowLeft,
   ArrowRight,
   ExternalLink,
-  RefreshCw,
   ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
+import { validateGoogleReviewUrl } from "@/lib/validators/google-url";
 import {
   LANGUAGE_LABELS,
   REVIEW_LANGUAGES,
@@ -22,8 +22,8 @@ import {
 } from "@/types/domain";
 import { cn } from "@/lib/utils/cn";
 import { Badge, Button, Card, CardContent, StatusBanner } from "@/components/ui";
-import { buttonClasses } from "@/components/ui/button";
 import { DishSelector } from "./DishSelector";
+import { ReviewDraftCard } from "./ReviewDraftCard";
 
 const NEUTRAL_CONTEXT_CHIPS = [
   "Dine-in visit",
@@ -119,6 +119,8 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
+
+  const googleUrlCheck = validateGoogleReviewUrl(restaurant.google_review_url);
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col">
@@ -337,61 +339,17 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
               </CardContent>
             </Card>
 
-            {/* Editable Draft Result Card */}
+            {/* Editable Draft Result + Copy & Google Review Link Card */}
             {draftText && (
-              <Card className="border-brand/30">
-                <CardContent className="p-4 sm:p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-ink">
-                      Your Review Draft (Editable)
-                    </p>
-                    <div className="flex items-center gap-2">
-                      {generationSource && (
-                        <Badge
-                          variant={
-                            generationSource === "gemini" ? "brand" : "neutral"
-                          }
-                        >
-                          {generationSource === "gemini"
-                            ? "Gemini Draft"
-                            : "Quick Template"}
-                        </Badge>
-                      )}
-                      <button
-                        type="button"
-                        disabled={generating}
-                        onClick={handleGenerateDraft}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
-                      >
-                        <RefreshCw className="h-3.5 w-3.5" />
-                        Retry
-                      </button>
-                    </div>
-                  </div>
-
-                  <textarea
-                    rows={4}
-                    value={draftText}
-                    onChange={(e) => setDraftText(e.target.value)}
-                    aria-label="Editable review draft"
-                    className="w-full rounded-xl border border-border-strong bg-canvas px-3.5 py-3 text-sm leading-relaxed text-ink focus:border-brand focus:bg-surface focus:outline-none"
-                  />
-
-                  <a
-                    href={restaurant.google_review_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={buttonClasses({
-                      variant: "primary",
-                      size: "lg",
-                      fullWidth: true,
-                    })}
-                  >
-                    Open Google Reviews
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
-                </CardContent>
-              </Card>
+              <ReviewDraftCard
+                restaurantName={restaurant.name}
+                googleReviewUrl={restaurant.google_review_url}
+                draftText={draftText}
+                generationSource={generationSource}
+                regenerating={generating}
+                onChangeDraft={setDraftText}
+                onRegenerate={handleGenerateDraft}
+              />
             )}
 
             {/* Equal Access Policy Footer */}
@@ -402,9 +360,9 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
                   Every customer receives equal access to Google Reviews. Edit
                   the draft freely so it reflects your genuine experience.
                 </p>
-                {!draftText && (
+                {!draftText && googleUrlCheck.valid && (
                   <a
-                    href={restaurant.google_review_url}
+                    href={googleUrlCheck.normalizedUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
