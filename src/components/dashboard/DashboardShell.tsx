@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import type { AdminRole, Restaurant } from "@/types/domain";
 import { cn } from "@/lib/utils/cn";
-import { Badge, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 
 interface NavItem {
   label: string;
@@ -28,11 +28,8 @@ const ACTIVE_NAV_ITEMS: NavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { label: "Menu Management", href: "/dashboard/menu", icon: UtensilsCrossed },
   { label: "QR Code Studio", href: "/dashboard/qr", icon: QrCode },
+  { label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
   { label: "Restaurant Settings", href: "/dashboard/settings", icon: Settings },
-];
-
-const UPCOMING_MODULES = [
-  { label: "Analytics", phase: "Phase 9", icon: BarChart3 },
 ];
 
 export function buildLogoStoragePath(restaurantId: string, extension: string): string {
@@ -129,29 +126,6 @@ export function DashboardShell({
             <ExternalLink className="h-3.5 w-3.5 shrink-0" />
           </Link>
         </nav>
-
-        <div className="space-y-1">
-          <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
-            Coming Next
-          </p>
-          {UPCOMING_MODULES.map((mod) => {
-            const Icon = mod.icon;
-            return (
-              <div
-                key={mod.label}
-                className="flex items-center justify-between rounded-xl px-3 py-2 text-sm text-ink-subtle"
-              >
-                <span className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{mod.label}</span>
-                </span>
-                <Badge variant="neutral" className="text-[10px]">
-                  {mod.phase}
-                </Badge>
-              </div>
-            );
-          })}
-        </div>
       </div>
 
       <div className="space-y-3 border-t border-border-subtle pt-4">

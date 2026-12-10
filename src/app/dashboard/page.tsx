@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+  BarChart3,
   CheckCircle2,
   Circle,
   ExternalLink,
@@ -178,6 +179,13 @@ async function DashboardOverviewContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/dashboard/analytics"
+              className={buttonClasses({ variant: "outline", size: "md" })}
+            >
+              <BarChart3 className="h-4 w-4" />
+              Analytics
+            </Link>
             <Link
               href="/dashboard/qr"
               className={buttonClasses({ variant: "outline", size: "md" })}

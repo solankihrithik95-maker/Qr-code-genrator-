@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,6 +17,7 @@ import {
   STYLE_LABELS,
   type GenerationSource,
   type PublicRestaurantData,
+  type QrEventType,
   type ReviewLanguage,
   type ReviewStyle,
 } from "@/types/domain";
@@ -48,6 +49,42 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
   const [generationSource, setGenerationSource] =
     useState<GenerationSource | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const scanLoggedRef = useRef(false);
+
+  const logEvent = useCallback(
+    (eventType: QrEventType) => {
+      fetch("/api/analytics/event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          restaurantSlug: restaurant.slug,
+          eventType,
+        }),
+      }).catch(() => {
+        // Non-blocking telemetry should never interrupt the diner experience
+      });
+    },
+    [restaurant.slug],
+  );
+
+  useEffect(() => {
+    if (scanLoggedRef.current) return;
+    scanLoggedRef.current = true;
+
+    try {
+      const storageKey = `qr_scanned_${restaurant.slug}`;
+      if (window.sessionStorage.getItem(storageKey)) {
+        return;
+      }
+      window.sessionStorage.setItem(storageKey, "1");
+    } catch {
+      // Ignore storage restriction in private webviews
+    }
+
+    logEvent("qr_scan");
+  }, [restaurant.slug, logEvent]);
 
   const selectedItems = useMemo(() => {
     const idSet = new Set(selectedIds);
@@ -349,6 +386,8 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
                 regenerating={generating}
                 onChangeDraft={setDraftText}
                 onRegenerate={handleGenerateDraft}
+                onCopied={() => logEvent("review_copied")}
+                onOpenGoogleLink={() => logEvent("google_link_opened")}
               />
             )}
 
@@ -365,6 +404,7 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
                     href={googleUrlCheck.normalizedUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => logEvent("google_link_opened")}
                     className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
                   >
                     Or open Google Reviews directly
