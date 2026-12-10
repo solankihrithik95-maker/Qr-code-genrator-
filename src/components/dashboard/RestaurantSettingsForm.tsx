@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, ImagePlus, Trash2 } from "lucide-react";
-import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { uploadRestaurantAsset } from "@/lib/supabase/storage";
 import { normalizeSlug } from "@/lib/utils/slug";
 import { validateGoogleReviewUrl } from "@/lib/validators/google-url";
 import {
@@ -27,15 +27,6 @@ import {
   Input,
   StatusBanner,
 } from "@/components/ui";
-import { buildLogoStoragePath } from "./DashboardShell";
-
-const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-]);
 
 export function RestaurantSettingsForm({
   restaurant,
@@ -73,63 +64,21 @@ export function RestaurantSettingsForm({
     if (!file) return;
 
     setStatusMessage(null);
-
-    if (!ALLOWED_MIME_TYPES.has(file.type)) {
-      setStatusMessage({
-        tone: "error",
-        text: "Please upload a JPEG, PNG, WebP, or AVIF image.",
-      });
-      return;
-    }
-
-    if (file.size > MAX_LOGO_SIZE_BYTES) {
-      setStatusMessage({
-        tone: "error",
-        text: "Logo image must be 5 MB or smaller.",
-      });
-      return;
-    }
-
-    const supabase = createBrowserSupabaseClient();
-    if (!supabase) {
-      setStatusMessage({
-        tone: "error",
-        text: "Supabase is not configured in .env.local.",
-      });
-      return;
-    }
-
     setUploadingLogo(true);
     try {
-      const ext = file.name.split(".").pop() ?? "png";
-      const filePath = buildLogoStoragePath(restaurant.id, ext);
-
-      const { error: uploadError } = await supabase.storage
-        .from("restaurant-assets")
-        .upload(filePath, file, {
-          cacheControl: "3600",
-          upsert: true,
-        });
-
-      if (uploadError) {
-        setStatusMessage({
-          tone: "error",
-          text: `Upload failed: ${uploadError.message}`,
-        });
+      const uploaded = await uploadRestaurantAsset(restaurant.id, "logo", file);
+      if (!uploaded.ok) {
+        setStatusMessage({ tone: "error", text: uploaded.error });
         return;
       }
 
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from("restaurant-assets").getPublicUrl(filePath);
-
-      const result = await updateRestaurantLogoUrlAction(publicUrl);
+      const result = await updateRestaurantLogoUrlAction(uploaded.publicUrl);
       if (!result.ok) {
         setStatusMessage({ tone: "error", text: result.message });
         return;
       }
 
-      setLogoUrl(publicUrl);
+      setLogoUrl(uploaded.publicUrl);
       setStatusMessage({ tone: "success", text: result.message });
       router.refresh();
     } catch {

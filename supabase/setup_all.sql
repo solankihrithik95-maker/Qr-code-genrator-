@@ -275,6 +275,23 @@ CREATE POLICY "Admins read own qr events"
   ON public.qr_events FOR SELECT TO authenticated
   USING (restaurant_id = public.current_user_restaurant_id());
 
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
+
+GRANT SELECT ON public.restaurants, public.menu_categories, public.menu_items TO anon;
+GRANT INSERT ON public.review_sessions, public.review_drafts, public.qr_events TO anon;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  public.restaurants,
+  public.profiles,
+  public.menu_categories,
+  public.menu_items,
+  public.review_sessions,
+  public.review_drafts,
+  public.qr_events
+TO authenticated;
+
 -- ------------------------------------------------------------------------------
 -- 3. STORAGE BUCKET (restaurant-assets)
 -- ------------------------------------------------------------------------------

@@ -25,11 +25,11 @@ interface NavItem {
 
 const ACTIVE_NAV_ITEMS: NavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Menu Management", href: "/dashboard/menu", icon: UtensilsCrossed },
   { label: "Restaurant Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
 const UPCOMING_MODULES = [
-  { label: "Menu Management", phase: "Phase 4", icon: UtensilsCrossed },
   { label: "QR Code Studio", phase: "Phase 8", icon: QrCode },
   { label: "Analytics", phase: "Phase 9", icon: BarChart3 },
 ];

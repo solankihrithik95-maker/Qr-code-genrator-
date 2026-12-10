@@ -123,7 +123,11 @@ async function DashboardOverviewContent() {
     {
       label: "Menu categories & active dishes added",
       done: activeItemsCount > 0,
-      hint: "Menu Management unlocks in Phase 4.",
+      href: "/dashboard/menu",
+      hint:
+        activeItemsCount === 0
+          ? "Add categories and dishes customers can tap before generating a review."
+          : undefined,
     },
   ];
 
@@ -173,13 +177,22 @@ async function DashboardOverviewContent() {
             </p>
           </div>
 
-          <Link
-            href="/dashboard/settings"
-            className={buttonClasses({ variant: "primary", size: "md" })}
-          >
-            <Settings className="h-4 w-4" />
-            Edit Settings
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/dashboard/menu"
+              className={buttonClasses({ variant: "outline", size: "md" })}
+            >
+              <UtensilsCrossed className="h-4 w-4" />
+              Manage Menu
+            </Link>
+            <Link
+              href="/dashboard/settings"
+              className={buttonClasses({ variant: "primary", size: "md" })}
+            >
+              <Settings className="h-4 w-4" />
+              Edit Settings
+            </Link>
+          </div>
         </div>
 
         {/* Real KPI Grid */}
