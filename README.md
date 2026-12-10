@@ -4,17 +4,18 @@ A fast, mobile-first, multi-restaurant SaaS platform where diners scan a table Q
 
 ## Key Features
 
-- **10–15 Second Customer Flow (`/r/[slug]`)**: No sign-up, no personal data collection, category-grouped dish cards, and optional skip flow.
-- **Dish-Grounded AI Drafts + Free Fallback**: Server-side Gemini integration (`@google/genai`, `gemini-2.5-flash`) with an automatic deterministic template fallback when `GEMINI_API_KEY` is omitted or unavailable.
-- **Strict Google Policy Compliance**: Zero review gating, zero star filtering, zero rewards, and zero fabricated claims—every diner has equal access to the restaurant's configured Google Review link.
-- **Multi-Tenant Admin Dashboard (`/dashboard`)**: Restaurant profile, logo/food image uploads, category & menu item management, dynamic PNG & print-ready QR code studio, and real analytics.
+- **10–15 Second Customer Flow (`/r/[slug]`)**: Zero login or personal data prompts, category-grouped dish cards, optional skip flow, and 1-tap draft generation.
+- **Dish-Grounded AI Drafts + Free Fallback**: Server-side Google Gemini (`@google/genai`, `gemini-3.5-flash-lite`) with an automatic deterministic template fallback when `GEMINI_API_KEY` is omitted or unavailable.
+- **Strict Google Policy Compliance**: Zero review gating, zero star filtering, zero incentives, and zero fabricated quality claims—every diner has equal access to the restaurant's configured Google Review link.
+- **Multi-Tenant Admin Dashboard (`/dashboard`)**: Restaurant profile & logo upload, category & menu item CRUD with food photos and active toggles, dynamic PNG & printable standee QR code studio, and real analytics.
 
 ## Tech Stack
 
-- **Framework**: Next.js (App Router), TypeScript, Tailwind CSS
-- **Database & Auth**: Supabase PostgreSQL, Supabase Auth, Row Level Security (RLS), Supabase Storage
+- **Framework**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4
+- **Database, Auth & Storage**: Supabase PostgreSQL, Supabase Auth, Row Level Security (RLS), Supabase Storage (`restaurant-assets`)
 - **AI (Optional)**: Google Gemini (`@google/genai`)
 - **QR Codes**: `qrcode`
+- **Testing**: Vitest
 - **Deployment**: Vercel
 
 ## Environment Variables
@@ -30,16 +31,54 @@ GEMINI_API_KEY=your-gemini-api-key
 GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
-> **Security**: Never commit `.env.local` and never prefix `SUPABASE_SERVICE_ROLE_KEY` or `GEMINI_API_KEY` with `NEXT_PUBLIC_`.
+> **Security Rules**: Never commit `.env.local` and never prefix `SUPABASE_SERVICE_ROLE_KEY` or `GEMINI_API_KEY` with `NEXT_PUBLIC_`.
 
-## Local Development
+## Supabase Setup
+
+1. Run the SQL migrations in your Supabase **SQL Editor** in order (or run [supabase/setup_all.sql](supabase/setup_all.sql) once):
+   - `supabase/migrations/001_initial_schema.sql`
+   - `supabase/migrations/002_rls_policies.sql`
+   - `supabase/migrations/003_storage_bucket.sql`
+   - `supabase/migrations/004_table_grants.sql`
+   - *(Optional)* `supabase/seed_apnaa_thhikaanaa.sql` for `/r/apnaa-thhikaanaa`
+2. In Supabase **Authentication → URL Configuration**, add your local and production callback URLs to **Redirect URLs**:
+   - `http://localhost:3000/auth/callback`
+   - `https://your-vercel-domain.vercel.app/auth/callback`
+3. *(Optional)* If you seeded **Apnaa Thhikaanaa** via SQL and want to manage it from an existing Supabase Auth user, create a user in Supabase Auth and link it via SQL Editor:
+   ```sql
+   INSERT INTO public.profiles (user_id, restaurant_id, role)
+   SELECT '<AUTH_USER_UUID>', id, 'owner'
+   FROM public.restaurants
+   WHERE slug = 'apnaa-thhikaanaa'
+   ON CONFLICT (user_id) DO NOTHING;
+   ```
+   Then replace its `google_review_url` in `/dashboard/settings` with your direct `https://g.page/r/.../review` link.
+
+## Local Development & Verification
 
 ```bash
 npm install
 npm run dev
 ```
 
-Check `http://localhost:3000/api/health` to verify environment readiness.
+Verify health & tests:
+
+```bash
+npx tsc --noEmit
+npm test
+npm run lint
+npm run build
+```
+
+Check `http://localhost:3000/api/health` to confirm Supabase and Gemini readiness.
+
+## Vercel Deployment
+
+1. Push your code to GitHub (`main` branch).
+2. Import the repository in **Vercel → Add New Project**.
+3. Add the environment variables from `.env.example` under **Project Settings → Environment Variables**, setting `NEXT_PUBLIC_APP_URL` to your deployed `https://your-project.vercel.app` URL.
+4. Deploy! Then add `https://your-project.vercel.app/auth/callback` to Supabase **Authentication → URL Configuration → Redirect URLs**.
+5. Open `/dashboard/qr` on your live domain to download and print table QR standees pointing to your production `/r/[slug]` URL.
 
 ## Build Roadmap Status
 
@@ -52,4 +91,4 @@ Check `http://localhost:3000/api/health` to verify environment readiness.
 - [x] Phase 7: Copy & Google review link integration (`ReviewDraftCard`, clipboard fallback, policy guidance)
 - [x] Phase 8: Dynamic QR generation (`/dashboard/qr`, PNG & printable standee card)
 - [x] Phase 9: Analytics (`/api/analytics/event` & `/dashboard/analytics`)
-- [ ] Phase 10: Testing, security checks & Vercel deployment
+- [x] Phase 10: Security audit tests, live E2E verification & Vercel deployment documentation
