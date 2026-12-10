@@ -50,6 +50,6 @@ Check `http://localhost:3000/api/health` to verify environment readiness.
 - [x] Phase 5: Public customer QR landing page (`/r/[slug]`)
 - [x] Phase 6: Fast review draft generation (Gemini `gemini-3.5-flash-lite` + grounded fallback)
 - [x] Phase 7: Copy & Google review link integration (`ReviewDraftCard`, clipboard fallback, policy guidance)
-- [ ] Phase 8: Dynamic QR generation
+- [x] Phase 8: Dynamic QR generation (`/dashboard/qr`, PNG & printable standee card)
 - [ ] Phase 9: Analytics
 - [ ] Phase 10: Testing, security checks & Vercel deployment

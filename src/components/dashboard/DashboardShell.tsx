@@ -27,11 +27,11 @@ interface NavItem {
 const ACTIVE_NAV_ITEMS: NavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { label: "Menu Management", href: "/dashboard/menu", icon: UtensilsCrossed },
+  { label: "QR Code Studio", href: "/dashboard/qr", icon: QrCode },
   { label: "Restaurant Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
 const UPCOMING_MODULES = [
-  { label: "QR Code Studio", phase: "Phase 8", icon: QrCode },
   { label: "Analytics", phase: "Phase 9", icon: BarChart3 },
 ];
 
@@ -175,14 +175,14 @@ export function DashboardShell({
   return (
     <div className="min-h-screen bg-canvas lg:flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block lg:w-72 lg:shrink-0 lg:border-r lg:border-border-subtle lg:bg-surface">
+      <aside className="no-print hidden lg:block lg:w-72 lg:shrink-0 lg:border-r lg:border-border-subtle lg:bg-surface">
         <div className="sticky top-0 h-screen overflow-y-auto">
           {sidebarContent}
         </div>
       </aside>
 
       {/* Mobile Top Bar */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border-subtle bg-surface px-4 py-3 lg:hidden">
+      <div className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-border-subtle bg-surface px-4 py-3 lg:hidden">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-white">
             <QrCode className="h-4 w-4" />
@@ -203,7 +203,7 @@ export function DashboardShell({
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-b border-border-subtle bg-surface lg:hidden">
+        <div className="no-print border-b border-border-subtle bg-surface lg:hidden">
           {sidebarContent}
         </div>
       )}

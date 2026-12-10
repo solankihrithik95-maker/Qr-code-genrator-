@@ -179,6 +179,13 @@ async function DashboardOverviewContent() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
+              href="/dashboard/qr"
+              className={buttonClasses({ variant: "outline", size: "md" })}
+            >
+              <QrCode className="h-4 w-4" />
+              QR Code Studio
+            </Link>
+            <Link
               href="/dashboard/menu"
               className={buttonClasses({ variant: "outline", size: "md" })}
             >
