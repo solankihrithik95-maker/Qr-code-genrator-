@@ -9,13 +9,15 @@ export const generateReviewRequestSchema = z.object({
   restaurantSlug: z.string().trim().min(2).max(80),
   selectedItemIds: z.array(z.string().uuid()).max(15).default([]),
   language: z.enum(REVIEW_LANGUAGES).default("english"),
-  style: z.enum(REVIEW_STYLES).default("natural"),
+  style: z.enum(REVIEW_STYLES).default("short"),
   experienceNote: z
     .string()
     .trim()
-    .max(240, "Experience note must be 240 characters or fewer.")
-    .optional()
-    .transform((val) => (val && val.length > 0 ? val : undefined)),
+    .min(
+      1,
+      "Please share a short note about your visit before generating a draft.",
+    )
+    .max(240, "Experience note must be 240 characters or fewer."),
 });
 
 export const qrEventRequestSchema = z.object({

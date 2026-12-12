@@ -4,6 +4,8 @@ import {
   Check,
   CheckCircle2,
   ExternalLink,
+  MessageCircle,
+  MessageSquareText,
   QrCode,
   ShieldCheck,
   Sparkles,
@@ -15,37 +17,51 @@ import {
   AGENCY_WEBSITE_URL,
   BRAND_LOGO_PATH,
   PRODUCT_NAME,
+  WHATSAPP_NUMBER_DISPLAY,
+  buildWhatsAppUrl,
 } from "@/lib/brand";
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui";
 import { buttonClasses } from "@/components/ui/button";
+
+const WHATSAPP_BOOKING_URL = buildWhatsAppUrl();
+const WHATSAPP_GROWTH_URL = buildWhatsAppUrl(
+  "Hi, I’m interested in the Motive Media Growth Bundle for my restaurant. Restaurant name: __. Area: __.",
+);
 
 const CUSTOMER_STEPS = [
   {
     step: "01",
-    title: "Scan Table QR",
+    title: "Scan Table or Counter QR",
     description:
-      "Diner scans /r/[slug] right at their table and sees your branded digital menu with zero login.",
+      "Diners choose right away: open Google directly in 1 tap or tap Help me put it into words.",
     icon: QrCode,
   },
   {
     step: "02",
-    title: "Tap Dishes Ordered",
+    title: "Tap Dishes (Optional)",
     description:
-      "Multi-select favorite dishes from categories—or skip straight ahead in one tap.",
+      "Pick dishes ordered to give context—or skip straight to typing a quick note.",
     icon: UtensilsCrossed,
   },
   {
     step: "03",
-    title: "1-Tap Honest Draft",
+    title: "Share Honest Visit Notes",
     description:
-      "Generates an authentic English, Hindi, or Hinglish review grounded strictly in chosen dishes.",
-    icon: Sparkles,
+      "Turns a few rough words in English, Hindi, or Hinglish into a concise editable draft—keeping your meaning intact.",
+    icon: MessageSquareText,
   },
   {
     step: "04",
-    title: "1-Tap Copy & Post",
+    title: "1-Tap Copy & Open Google",
     description:
-      "One tap copies the review and opens Google Reviews directly—diners just paste and submit.",
+      "Copies the edited text and opens your Google review page so guests simply paste and post if they choose.",
     icon: CheckCircle2,
   },
 ];
@@ -57,17 +73,16 @@ const PACKAGES = [
     price: "₹1,999",
     priceNote: "one-time setup + ₹299/mo (or ₹2,499/yr)",
     description:
-      "Ideal for cafes and restaurants ready to turn daily table footfall into genuine Google Maps reviews.",
+      "Ideal for cafes and restaurants turning daily table and counter visits into authentic, guest-written Google reviews.",
     features: [
       "Custom branded page (/r/your-restaurant)",
       "Full menu categories & dish setup",
-      "English, Hindi & Hinglish AI draft engine",
+      "English, Hindi & Hinglish honest draft assistant",
       "Verified direct Google Business Profile review link",
-      "Print-ready QR standee assets & scan analytics",
+      "Print-ready QR assets & scan/click analytics",
     ],
-    ctaLabel: "Book Setup with Motive Media",
-    ctaHref: AGENCY_WEBSITE_URL,
-    external: true,
+    ctaLabel: "Book Setup on WhatsApp",
+    ctaHref: WHATSAPP_BOOKING_URL,
     featured: false,
   },
   {
@@ -78,22 +93,21 @@ const PACKAGES = [
     description:
       "Complete restaurant growth combining our QR Review system with Motive Media content shoots & branding.",
     features: [
-      "Everything in QR Review Setup + priority support",
+      "Everything in QR Review Setup + priority WhatsApp support",
       "Monthly Instagram Reels & food shoot content",
       "Appetizing dish photography uploaded straight to your QR menu",
       "Google Business Profile optimization & local branding",
-      "Monthly review scan & top-dish insights report",
+      "Monthly QR scan & Google handoff insights report",
     ],
-    ctaLabel: "Partner with Motive Media",
-    ctaHref: AGENCY_WEBSITE_URL,
-    external: true,
+    ctaLabel: "Message on WhatsApp",
+    ctaHref: WHATSAPP_GROWTH_URL,
     featured: true,
   },
 ];
 
 const COMPLIANCE_POINTS = [
-  "Equal access to Google Reviews for every diner—zero rating filters or review gating.",
-  "Never invents food quality, ambience, star ratings, or staff names not chosen by the diner.",
+  "Guests choose what to write and whether to post—zero review gating or rating filters.",
+  "Requires the diner's own input before generating text; preserves both praise and criticism faithfully.",
   "No rewards, coupons, or pressure prompts attached to review submission.",
   "Strictly manual copy-and-paste by the customer inside Google's official review screen.",
 ];
@@ -132,14 +146,23 @@ export default function HomePage() {
           </div>
 
           <nav className="flex items-center gap-2 sm:gap-3 text-sm font-medium text-ink-muted">
-            <a href="#workflow" className="hidden md:inline hover:text-ink transition-colors">
+            <a
+              href="#workflow"
+              className="hidden md:inline hover:text-ink transition-colors"
+            >
               15s Flow
             </a>
-            <a href="#packages" className="hidden md:inline hover:text-ink transition-colors">
+            <a
+              href="#packages"
+              className="hidden md:inline hover:text-ink transition-colors"
+            >
               Packages
             </a>
-            <a href="#compliance" className="hidden lg:inline hover:text-ink transition-colors">
-              Policy Safe
+            <a
+              href="#compliance"
+              className="hidden lg:inline hover:text-ink transition-colors"
+            >
+              How It Works
             </a>
             <Link
               href="/login"
@@ -166,14 +189,14 @@ export default function HomePage() {
                 {AGENCY_NAME} • Hospitality Growth SaaS
               </Badge>
               <h1 className="text-4xl font-bold tracking-tight text-ink sm:text-5xl leading-[1.12]">
-                Turn every table QR scan into an authentic Google review draft in{" "}
-                <span className="text-brand">10–15 seconds</span>.
+                Help guests turn a quick visit note into an honest Google review
+                in <span className="text-brand">10–15 seconds</span>.
               </h1>
               <p className="text-base sm:text-lg text-ink-muted leading-relaxed">
-                Diners skip leaving Google reviews because staring at a blank
-                box feels like homework. With <strong>{PRODUCT_NAME}</strong>,
-                guests tap the dishes they ordered, copy an instant English,
-                Hindi, or Hinglish draft in 1 tap, and post straight to Google.
+                Many diners skip reviewing simply because starting from a blank
+                box takes effort. With <strong>{PRODUCT_NAME}</strong>, guests
+                can write directly on Google in 1 tap—or format their own quick
+                English, Hindi, or Hinglish note without losing their meaning.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -185,26 +208,24 @@ export default function HomePage() {
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <a
-                  href={AGENCY_WEBSITE_URL}
+                  href={WHATSAPP_BOOKING_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={buttonClasses({ variant: "secondary", size: "lg" })}
+                  className={buttonClasses({
+                    variant: "secondary",
+                    size: "lg",
+                  })}
                 >
-                  Book Setup with {AGENCY_NAME}
+                  <MessageCircle className="h-4 w-4" />
+                  Book Setup on WhatsApp
                   <ExternalLink className="h-4 w-4" />
                 </a>
-                <Link
-                  href="/signup"
-                  className={buttonClasses({ variant: "outline", size: "lg" })}
-                >
-                  Create Restaurant Account
-                </Link>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs sm:text-sm text-ink-muted">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-1.5 border border-border-subtle">
                   <ShieldCheck className="h-4 w-4 text-emerald-700" />
-                  100% Google Policy Safe
+                  Guests choose what to write and whether to post.
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-1.5 border border-border-subtle">
                   <Sparkles className="h-4 w-4 text-brand" />
@@ -212,7 +233,7 @@ export default function HomePage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-1.5 border border-border-subtle">
                   <QrCode className="h-4 w-4 text-ink" />
-                  Print-Ready Table Standees
+                  Print-Ready QR Assets
                 </span>
               </div>
             </div>
@@ -243,20 +264,25 @@ export default function HomePage() {
                 </CardHeader>
                 <CardContent className="space-y-4 text-sm">
                   <p className="text-ink-muted">
-                    See how diners select Masala Dosa, Butter Pav Bhaji, or
-                    Filter Coffee and copy an authentic Hinglish review in seconds.
+                    Test the live guest flow: tap Write on Google immediately, or
+                    turn a brief note into an editable English, Hindi, or
+                    Hinglish draft.
                   </p>
                   <div className="rounded-xl bg-canvas p-3.5 space-y-2 border border-border-subtle">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-ink-muted">QR Route</span>
+                      <span className="font-medium text-ink-muted">
+                        QR Route
+                      </span>
                       <span className="font-mono font-semibold text-ink">
                         /r/apnaa-thhikaanaa
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-ink-muted">Review Action</span>
+                      <span className="font-medium text-ink-muted">
+                        Review Action
+                      </span>
                       <span className="font-semibold text-emerald-700">
-                        1-Tap Copy + Direct Google Link
+                        Direct Google Link or Guided Draft
                       </span>
                     </div>
                   </div>
@@ -285,7 +311,7 @@ export default function HomePage() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="mb-8 max-w-2xl">
               <h2 className="text-2xl font-bold tracking-tight text-ink">
-                Designed for speed at the dining table
+                Designed for speed at the table or billing counter
               </h2>
               <p className="mt-1.5 text-sm sm:text-base text-ink-muted">
                 No customer registration, no phone number prompts, and no long
@@ -326,8 +352,9 @@ export default function HomePage() {
               Launch in your restaurant with {AGENCY_NAME}
             </h2>
             <p className="mt-1.5 text-sm sm:text-base text-ink-muted">
-              Busy restaurant owners don&apos;t need another DIY tool to configure—we
-              set up your menu, print standees, and pair it with social content.
+              We configure your menu, verify your Google review link, and
+              deliver print-ready QR assets for your tables—or pair it with
+              monthly social content.
             </p>
           </div>
 
@@ -369,33 +396,42 @@ export default function HomePage() {
                       </li>
                     ))}
                   </ul>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <a
-                      href={pkg.ctaHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={buttonClasses({
-                        variant: pkg.featured ? "primary" : "secondary",
-                        size: "lg",
-                        fullWidth: true,
-                      })}
-                    >
-                      {pkg.ctaLabel}
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                    <Link
-                      href="/signup"
-                      className={buttonClasses({
-                        variant: "outline",
-                        size: "lg",
-                      })}
-                    >
-                      Self-Serve
-                    </Link>
-                  </div>
+                  <a
+                    href={pkg.ctaHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonClasses({
+                      variant: pkg.featured ? "primary" : "secondary",
+                      size: "lg",
+                      fullWidth: true,
+                    })}
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    {pkg.ctaLabel}
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
                 </CardContent>
               </Card>
             ))}
+          </div>
+
+          {/* Self-Serve Account Bar (intentionally placed below WhatsApp booking) */}
+          <div className="mt-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-border-subtle bg-surface p-5 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-sm font-semibold text-ink">
+                Want to explore or configure your menu yourself?
+              </p>
+              <p className="text-xs text-ink-muted">
+                Restaurant owners can set up their profile and download QR codes
+                in minutes.
+              </p>
+            </div>
+            <Link
+              href="/signup"
+              className={buttonClasses({ variant: "outline", size: "md" })}
+            >
+              Create Restaurant Account
+            </Link>
           </div>
         </section>
 
@@ -406,15 +442,15 @@ export default function HomePage() {
               <div className="flex items-center gap-2 text-emerald-700">
                 <ShieldCheck className="h-5 w-5" />
                 <span className="text-xs font-semibold uppercase tracking-wider">
-                  Google Business Profile Safety
+                  Honest & Unbiased Review Flow
                 </span>
               </div>
               <CardTitle className="pt-1 text-xl">
                 Strict Anti-Gating & Anti-Fabrication Architecture
               </CardTitle>
               <CardDescription>
-                Built to protect your restaurant&apos;s Google Maps listing from
-                spam filters, review freezes, and policy penalties.
+                Every diner gets equal access to Google Reviews—guests choose
+                what to write and whether to post.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -454,6 +490,15 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
+            <a
+              href={WHATSAPP_BOOKING_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-emerald-700 hover:underline inline-flex items-center gap-1"
+            >
+              WhatsApp {WHATSAPP_NUMBER_DISPLAY}
+              <ExternalLink className="h-3 w-3" />
+            </a>
             <a
               href={AGENCY_WEBSITE_URL}
               target="_blank"

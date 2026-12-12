@@ -13,43 +13,59 @@ const LANGUAGE_GUIDANCE: Record<ReviewLanguage, string> = {
   hindi:
     "Write in natural, everyday Hindi using Devanagari script (हिन्दी). Avoid overly formal or textbook Sanskritized Hindi.",
   hinglish:
-    "Write in natural, everyday Hinglish (casual Romanized Hindi mixed with English, as an Indian diner writes on Google Maps, e.g., 'Aaj Apnaa Thhikaanaa visit kiya aur Masala Dosa try kiya').",
+    "Write in natural, everyday Hinglish (casual Romanized Hindi mixed with English, as an Indian diner writes on Google Maps).",
 };
 
 const STYLE_GUIDANCE: Record<ReviewStyle, string> = {
-  short: "Keep it to 1–2 concise sentences (under 35 words).",
-  natural: "Keep it to 2–3 natural, conversational sentences (25–55 words).",
-  detailed: "Keep it to 3–4 clear, well-paced sentences (45–85 words) without filler.",
+  short:
+    "Keep it to 1–2 concise sentences (under 40 words) preserving every point from the guest's note cleanly.",
+  natural:
+    "Keep it to 1–2 crisp, conversational sentences without padding or extra filler.",
+  detailed:
+    "Keep it concise and direct, staying strictly within what the guest wrote without padding.",
 };
+
+const VARIATION_ANGLES = [
+  "Start directly with the dish/experience, then mention the restaurant naturally.",
+  "Lead with a casual visit mention at the restaurant, then fold in the guest's exact points.",
+  "Keep the sentence order compact and conversational without repeating standard openings.",
+] as const;
 
 export function buildReviewSystemInstruction(): string {
   return [
-    "You draft honest, realistic Google review starting text for restaurant diners.",
+    "You format honest, realistic Google review drafts for restaurant diners.",
     "STRICT GROUNDING RULES:",
-    "1. Use ONLY the restaurant name, the customer-selected dishes, and the customer's explicit experience note.",
-    "2. NEVER invent food quality, taste, freshness, service speed, staff behavior, cleanliness, ambience, value for money, or star ratings unless the customer explicitly mentioned them in the experience note.",
-    "3. If no experience note is provided, keep the draft completely neutral and factual (for example, stating what was ordered or visited) without claiming it was amazing, delicious, fast, or recommending it.",
-    "4. Never add promotional slogans, clichés ('hidden gem', 'culinary delight', 'must-visit'), hashtags, emojis, or quotation marks.",
-    "5. Output ONLY the plain review text ready to edit.",
+    "1. Use ONLY the restaurant name, the customer-selected dishes (if any), and the customer's explicit experience note. If selected dishes are listed, mention all of them naturally.",
+    "2. PRESERVE EVERY CUSTOMER POINT VERBATIM IN MEANING: Keep both praise AND criticisms intact. For example, if the guest wrote 'Dosa crispy tha, chutney watery thi', the output MUST include BOTH points faithfully. NEVER delete, soften, spin, or contradict negative feedback.",
+    "3. NEVER invent taste, quality, freshness, service speed, wait times, staff names, cleanliness, ambience, value, or star ratings—and NEVER exaggerate mild words with boosters like 'amazing', 'best', 'sach mein bohot', or 'ekdum' unless the customer wrote them.",
+    "4. Vary sentence phrasing naturally so repeated drafts do not read like identical copy-paste templates.",
+    "5. NEVER add filler closing sentences such as 'That is everything I wanted to share about my visit', slogans, clichés, emojis, hashtags, or quotation marks.",
+    "6. Output ONLY the plain editable review text.",
   ].join("\n");
 }
 
-export function buildReviewUserPrompt(input: DraftGenerationInput): string {
+export function buildReviewUserPrompt(
+  input: DraftGenerationInput,
+  angleSeed?: number,
+): string {
   const dishesLine =
     input.dishNames.length > 0
       ? `Selected dishes: ${input.dishNames.join(", ")}`
-      : "Selected dishes: None specified";
+      : "Selected dishes: None selected";
 
-  const noteLine = input.experienceNote?.trim()
-    ? `Customer experience note: ${input.experienceNote.trim()}`
-    : "Customer experience note: None provided (do NOT invent any opinion, praise, taste, or service details).";
+  const trimmedNote = input.experienceNote?.trim() ?? "";
+  const angleIdx =
+    typeof angleSeed === "number"
+      ? Math.abs(angleSeed) % VARIATION_ANGLES.length
+      : Math.floor(Math.random() * VARIATION_ANGLES.length);
 
   return [
     `Restaurant: ${input.restaurantName}`,
     dishesLine,
-    noteLine,
+    `Customer experience note (must preserve every detail, positive or critical, without exaggeration): ${trimmedNote}`,
     `Language: ${LANGUAGE_GUIDANCE[input.language]}`,
-    `Style: ${STYLE_GUIDANCE[input.style]}`,
-    "Write one natural draft following all grounding rules.",
+    `Length & formatting: ${STYLE_GUIDANCE[input.style]}`,
+    `Phrasing angle: ${VARIATION_ANGLES[angleIdx]}`,
+    "Write one clean, faithful draft following all grounding rules.",
   ].join("\n");
 }

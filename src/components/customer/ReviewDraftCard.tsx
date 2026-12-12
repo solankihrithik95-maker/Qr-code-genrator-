@@ -46,7 +46,7 @@ export function ReviewDraftCard({
     const ok = await copyTextToClipboard(draftText);
     if (!ok) {
       setCopyError(
-        "Automatic copy was blocked by this browser. Long-press the review text above and tap Copy.",
+        "Automatic copy was blocked by this browser. Long-press the review text above and tap Copy, or open Google Reviews below.",
       );
       return;
     }
@@ -64,6 +64,10 @@ export function ReviewDraftCard({
         setCopied(true);
         setOpenedAfterCopy(true);
         onCopied?.();
+      } else {
+        setCopyError(
+          "Clipboard access was blocked, so we opened Google anyway—you can long-press your text above to copy.",
+        );
       }
     }
     onOpenGoogleLink?.();
@@ -75,18 +79,20 @@ export function ReviewDraftCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-sm font-semibold text-ink">
-              Step 4: Edit, Copy & Post on Google
+              Review, Edit & Post on Google
             </p>
             <p className="text-xs text-ink-muted">
               Make any edits so the review reflects your own visit.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {generationSource && (
-              <Badge variant={generationSource === "gemini" ? "brand" : "neutral"}>
-                {generationSource === "gemini" ? "Gemini Draft" : "Quick Template"}
-              </Badge>
-            )}
+            <Badge variant={generationSource === "gemini" ? "brand" : "neutral"}>
+              {generationSource === "gemini"
+                ? "Gemini Draft"
+                : generationSource === "fallback"
+                  ? "Quick Draft"
+                  : "Your Words"}
+            </Badge>
             <button
               type="button"
               disabled={regenerating}

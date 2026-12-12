@@ -16,105 +16,63 @@ function cleanNote(note?: string): string | null {
     : `${trimmed}.`;
 }
 
+function pickVariant(variants: string[]): string {
+  const idx = Math.floor(Math.random() * variants.length);
+  return variants[idx] ?? variants[0]!;
+}
+
 export function generateFallbackDraft(input: DraftGenerationInput): string {
-  const { restaurantName, dishNames, language, style, experienceNote } = input;
+  const { restaurantName, dishNames, language, experienceNote } = input;
   const note = cleanNote(experienceNote);
+
+  // Never generate filler text when the guest has not shared an actual note
+  if (!note) {
+    return "";
+  }
+
   const dishesEn = formatDishList(dishNames, "and");
   const dishesHi = formatDishList(dishNames, "और");
   const dishesHinglish = formatDishList(dishNames, "aur");
 
   if (language === "hindi") {
-    if (dishNames.length > 0 && note) {
-      if (style === "short") {
-        return `${restaurantName} में ${dishesHi} ऑर्डर किया। ${note}`;
-      }
-      if (style === "detailed") {
-        return `आज ${restaurantName} आना हुआ और यहाँ से ${dishesHi} ऑर्डर किया। अपने अनुभव के बारे में: ${note} यह मेरा वास्तविक अनुभव है।`;
-      }
-      return `आज ${restaurantName} में ${dishesHi} ऑर्डर किया। ${note}`;
-    }
-
     if (dishNames.length > 0) {
-      if (style === "short") {
-        return `आज ${restaurantName} में ${dishesHi} ऑर्डर किया।`;
-      }
-      if (style === "detailed") {
-        return `आज ${restaurantName} विज़िट किया और ${dishesHi} ऑर्डर किया। यहाँ से जुड़ी अपनी बात और अनुभव साझा कर रहा हूँ।`;
-      }
-      return `आज ${restaurantName} विज़िट किया और ${dishesHi} ऑर्डर किया।`;
+      return pickVariant([
+        `${restaurantName} में ${dishesHi} ऑर्डर किया। ${note}`,
+        `${dishesHi} (${restaurantName}) — ${note}`,
+        `आज ${restaurantName} से ${dishesHi} लिया। ${note}`,
+      ]);
     }
-
-    if (note) {
-      return style === "detailed"
-        ? `आज ${restaurantName} विज़िट किया। अपने अनुभव के बारे में: ${note}`
-        : `${restaurantName} विज़िट किया। ${note}`;
-    }
-
-    return style === "short"
-      ? `आज ${restaurantName} विज़िट किया।`
-      : `आज ${restaurantName} आना हुआ और अपना अनुभव यहाँ साझा कर रहा हूँ।`;
+    return pickVariant([
+      `${restaurantName} विज़िट किया। ${note}`,
+      `${restaurantName} में अनुभव: ${note}`,
+    ]);
   }
 
   if (language === "hinglish") {
-    if (dishNames.length > 0 && note) {
-      if (style === "short") {
-        return `${restaurantName} mein ${dishesHinglish} try kiya. ${note}`;
-      }
-      if (style === "detailed") {
-        return `Aaj ${restaurantName} visit kiya aur ${dishesHinglish} order kiya. Mere visit ke baare mein: ${note}`;
-      }
-      return `Aaj ${restaurantName} mein ${dishesHinglish} order kiya. ${note}`;
-    }
-
     if (dishNames.length > 0) {
-      if (style === "short") {
-        return `Aaj ${restaurantName} mein ${dishesHinglish} try kiya.`;
-      }
-      if (style === "detailed") {
-        return `Aaj ${restaurantName} visit kiya aur ${dishesHinglish} order kiya. Apne visit ka honest experience yahan share kar raha hoon.`;
-      }
-      return `Aaj ${restaurantName} visit kiya aur ${dishesHinglish} order kiya.`;
+      return pickVariant([
+        `${restaurantName} mein ${dishesHinglish} order kiya. ${note}`,
+        `Aaj ${restaurantName} se ${dishesHinglish} try kiya. ${note}`,
+        `${dishesHinglish} at ${restaurantName} — ${note}`,
+      ]);
     }
-
-    if (note) {
-      return style === "detailed"
-        ? `Aaj ${restaurantName} visit kiya. Mere experience ke baare mein: ${note}`
-        : `${restaurantName} visit kiya. ${note}`;
-    }
-
-    return style === "short"
-      ? `Aaj ${restaurantName} visit kiya.`
-      : `Aaj ${restaurantName} visit kiya aur apna honest experience share kar raha hoon.`;
+    return pickVariant([
+      `${restaurantName} visit kiya. ${note}`,
+      `${restaurantName} ke baare mein: ${note}`,
+    ]);
   }
 
-  // English (default)
-  if (dishNames.length > 0 && note) {
-    if (style === "short") {
-      return `Ordered ${dishesEn} at ${restaurantName}. ${note}`;
-    }
-    if (style === "detailed") {
-      return `Stopped by ${restaurantName} and had ${dishesEn}. Here is my note from the visit: ${note}`;
-    }
-    return `Visited ${restaurantName} and ordered ${dishesEn}. ${note}`;
-  }
-
+  // English (default short grounded draft)
   if (dishNames.length > 0) {
-    if (style === "short") {
-      return `Visited ${restaurantName} and ordered ${dishesEn}.`;
-    }
-    if (style === "detailed") {
-      return `Stopped by ${restaurantName} today and ordered ${dishesEn}. Sharing my visit details for anyone checking out the menu.`;
-    }
-    return `Visited ${restaurantName} today and ordered ${dishesEn}.`;
+    return pickVariant([
+      `Ordered ${dishesEn} at ${restaurantName}. ${note}`,
+      `Tried ${dishesEn} at ${restaurantName}. ${note}`,
+      `Had ${dishesEn} from ${restaurantName} — ${note}`,
+    ]);
   }
 
-  if (note) {
-    return style === "detailed"
-      ? `Visited ${restaurantName} today. Notes from my visit: ${note}`
-      : `Visited ${restaurantName}. ${note}`;
-  }
-
-  return style === "short"
-    ? `Visited ${restaurantName} today.`
-    : `Visited ${restaurantName} today and wanted to share my experience.`;
+  return pickVariant([
+    `Visited ${restaurantName}. ${note}`,
+    `At ${restaurantName}: ${note}`,
+  ]);
 }

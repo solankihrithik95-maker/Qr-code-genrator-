@@ -1,3 +1,7 @@
+import {
+  getFixtureRestaurantBySlug,
+  isFixtureModeEnabled,
+} from "@/lib/fixtures/demo-restaurant";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import type {
   MenuCategory,
@@ -8,6 +12,10 @@ import type {
 export async function getPublicRestaurantBySlug(
   rawSlug: string,
 ): Promise<{ configured: boolean; data: PublicRestaurantData | null }> {
+  if (isFixtureModeEnabled()) {
+    return { configured: true, data: getFixtureRestaurantBySlug(rawSlug) };
+  }
+
   const supabase = createPublicSupabaseClient();
   if (!supabase) {
     return { configured: false, data: null };

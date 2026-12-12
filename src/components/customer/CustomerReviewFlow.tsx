@@ -5,8 +5,10 @@ import {
   ArrowLeft,
   ArrowRight,
   ExternalLink,
+  MessageSquareText,
   ShieldCheck,
   Sparkles,
+  UtensilsCrossed,
   X,
 } from "lucide-react";
 import { AGENCY_NAME, AGENCY_WEBSITE_URL, PRODUCT_NAME } from "@/lib/brand";
@@ -14,42 +16,37 @@ import { validateGoogleReviewUrl } from "@/lib/validators/google-url";
 import {
   LANGUAGE_LABELS,
   REVIEW_LANGUAGES,
-  REVIEW_STYLES,
-  STYLE_LABELS,
   type GenerationSource,
   type PublicRestaurantData,
   type QrEventType,
   type ReviewLanguage,
-  type ReviewStyle,
 } from "@/types/domain";
 import { cn } from "@/lib/utils/cn";
 import { Badge, Button, Card, CardContent, StatusBanner } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/button";
 import { DishSelector } from "./DishSelector";
 import { ReviewDraftCard } from "./ReviewDraftCard";
 
-const NEUTRAL_CONTEXT_CHIPS = [
-  "Dine-in visit",
-  "Takeaway order",
-  "With family",
-  "Quick meal",
-] as const;
+type DinerStep = "entry" | "dishes" | "write";
 
 export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
   const { restaurant, categories, items } = data;
 
-  const [step, setStep] = useState<"select" | "review">("select");
+  const [step, setStep] = useState<DinerStep>("entry");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [language, setLanguage] = useState<ReviewLanguage>(
     restaurant.default_language,
   );
-  const [style, setStyle] = useState<ReviewStyle>("natural");
   const [experienceNote, setExperienceNote] = useState("");
+  const [noteValidationError, setNoteValidationError] = useState<string | null>(
+    null,
+  );
 
   const [generating, setGenerating] = useState(false);
   const [draftText, setDraftText] = useState("");
   const [generationSource, setGenerationSource] =
     useState<GenerationSource | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
 
   const scanLoggedRef = useRef(false);
 
@@ -92,6 +89,11 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
     return items.filter((item) => idSet.has(item.id));
   }, [items, selectedIds]);
 
+  const hasActiveDishes = useMemo(
+    () => items.some((item) => item.is_active),
+    [items],
+  );
+
   function toggleItem(itemId: string) {
     setSelectedIds((prev) =>
       prev.includes(itemId)
@@ -102,18 +104,17 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
     );
   }
 
-  function appendContextChip(chip: string) {
-    setExperienceNote((prev) => {
-      const trimmed = prev.trim();
-      if (!trimmed) return chip;
-      if (trimmed.toLowerCase().includes(chip.toLowerCase())) return prev;
-      const next = `${trimmed}, ${chip}`;
-      return next.length <= 240 ? next : prev;
-    });
-  }
-
   async function handleGenerateDraft() {
-    setErrorMessage(null);
+    const trimmedNote = experienceNote.trim();
+    if (!trimmedNote) {
+      setNoteValidationError(
+        "Please share a few words about your visit first, or use Write on Google directly.",
+      );
+      return;
+    }
+
+    setNoteValidationError(null);
+    setFallbackNotice(null);
     setGenerating(true);
 
     try {
@@ -124,8 +125,8 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
           restaurantSlug: restaurant.slug,
           selectedItemIds: selectedIds,
           language,
-          style,
-          experienceNote,
+          style: "short",
+          experienceNote: trimmedNote,
         }),
       });
 
@@ -137,8 +138,11 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
       };
 
       if (!response.ok || !payload.ok || !payload.draftText) {
-        setErrorMessage(
-          payload.error ?? "Unable to generate a draft right now. Please try again.",
+        // Never block the guest: preserve their exact words alongside the Google link
+        setDraftText(trimmedNote);
+        setGenerationSource(null);
+        setFallbackNotice(
+          "Draft helper is busy right now. Your exact words are kept below so you can copy and post directly on Google.",
         );
         return;
       }
@@ -146,7 +150,12 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
       setDraftText(payload.draftText);
       setGenerationSource(payload.generationSource ?? "fallback");
     } catch {
-      setErrorMessage("Network error while generating draft. Please try again.");
+      // Network or AI failure fallback: preserve original words cleanly
+      setDraftText(trimmedNote);
+      setGenerationSource(null);
+      setFallbackNotice(
+        "Could not reach the draft helper. Your exact words are kept below so you can copy and post directly on Google.",
+      );
     } finally {
       setGenerating(false);
     }
@@ -162,7 +171,7 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col">
-      {/* Restaurant Brand Header */}
+      {/* Restaurant Brand & Branch Header */}
       <header className="border-b border-border-subtle bg-surface">
         <div className="mx-auto flex max-w-2xl items-center gap-3.5 px-4 py-4">
           {restaurant.logo_url ? (
@@ -188,7 +197,7 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
               </p>
             ) : (
               <p className="text-xs text-ink-muted">
-                Tap what you ordered to share a quick Google review
+                Share your honest dining experience
               </p>
             )}
           </div>
@@ -196,16 +205,131 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-5 pb-28">
-        {step === "select" ? (
+      <main
+        className={cn(
+          "mx-auto w-full max-w-2xl flex-1 px-4 py-5",
+          step === "dishes" ? "pb-28" : "pb-10",
+        )}
+      >
+        {step === "entry" && (
           <div className="space-y-4">
+            <Card>
+              <CardContent className="p-5 space-y-4">
+                <div className="space-y-1">
+                  <p className="text-lg font-bold tracking-tight text-ink">
+                    Share your review on Google
+                  </p>
+                  <p className="text-sm text-ink-muted">
+                    Choose the fastest way for you. Both options take you to{" "}
+                    <span className="font-medium text-ink">
+                      {restaurant.name}
+                    </span>
+                    &apos;s Google review page.
+                  </p>
+                </div>
+
+                <div className="space-y-3 pt-1">
+                  {googleUrlCheck.valid ? (
+                    <a
+                      href={googleUrlCheck.normalizedUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => logEvent("google_link_opened")}
+                      className={buttonClasses({
+                        variant: "primary",
+                        size: "lg",
+                        fullWidth: true,
+                      })}
+                    >
+                      <span>Write on Google</span>
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  ) : (
+                    <StatusBanner tone="error">
+                      This outlet&apos;s Google review link is not configured yet.
+                    </StatusBanner>
+                  )}
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    fullWidth
+                    onClick={() =>
+                      setStep(hasActiveDishes ? "dishes" : "write")
+                    }
+                  >
+                    <MessageSquareText className="h-4 w-4 text-brand" />
+                    <span>Help me put it into words</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                <div className="grid gap-2.5 pt-1 text-xs text-ink-muted sm:grid-cols-2">
+                  <div className="rounded-xl bg-canvas p-3 border border-border-subtle">
+                    <p className="font-semibold text-ink">Write on Google</p>
+                    <p className="mt-0.5">
+                      Best if you already know what to write. Opens Google in 1
+                      tap.
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-canvas p-3 border border-border-subtle">
+                    <p className="font-semibold text-ink">
+                      Help me put it into words
+                    </p>
+                    <p className="mt-0.5">
+                      Quickly turn your note into English, Hindi, or Hinglish
+                      text to edit and paste.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <div className="flex items-start gap-2.5 rounded-2xl bg-surface p-4 text-xs text-ink-muted border border-border-subtle">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+              <p>
+                Every guest receives equal access to Google Reviews. You choose
+                what to write and whether to post—no rewards, ratings filters, or
+                login required.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {step === "dishes" && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setStep("entry")}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back
+              </button>
+
+              {googleUrlCheck.valid && (
+                <a
+                  href={googleUrlCheck.normalizedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => logEvent("google_link_opened")}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                >
+                  Write on Google instead
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-sm font-semibold text-ink">
-                  What did you order today?
+                  What did you order today? (Optional)
                 </p>
                 <p className="text-xs text-ink-muted">
-                  Tap one or more dishes—or skip to write freely.
+                  Tap dishes you had—or skip straight to sharing your visit note.
                 </p>
               </div>
               {selectedItems.length > 0 && (
@@ -238,28 +362,41 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
               onToggleItem={toggleItem}
             />
           </div>
-        ) : (
-          <div className="space-y-5">
-            <button
-              type="button"
-              onClick={() => setStep("select")}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Change selected dishes
-            </button>
+        )}
 
-            {errorMessage && (
-              <StatusBanner tone="error">{errorMessage}</StatusBanner>
-            )}
+        {step === "write" && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setStep(hasActiveDishes ? "dishes" : "entry")}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                {hasActiveDishes ? "Change selected dishes" : "Back"}
+              </button>
+
+              {googleUrlCheck.valid && (
+                <a
+                  href={googleUrlCheck.normalizedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => logEvent("google_link_opened")}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                >
+                  Write on Google instead
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </div>
 
             <Card>
               <CardContent className="p-4 sm:p-5 space-y-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                    Selected Items
-                  </p>
-                  {selectedItems.length > 0 ? (
+                {selectedItems.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                      Dishes Mentioned
+                    </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {selectedItems.map((item) => (
                         <Badge key={item.id} variant="brand">
@@ -267,12 +404,8 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
                         </Badge>
                       ))}
                     </div>
-                  ) : (
-                    <p className="mt-1 text-sm text-ink-muted">
-                      No specific dishes selected — general visit draft.
-                    </p>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 {/* Language Selector */}
                 <div className="space-y-2">
@@ -298,72 +431,45 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
                   </div>
                 </div>
 
-                {/* Style Selector */}
+                {/* Required Honest Guest Experience Input */}
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                    Writing Style
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="customer_experience_note"
+                      className="block text-sm font-semibold text-ink"
+                    >
+                      What would you like to share about your visit?
+                    </label>
+                    <span className="font-mono text-[11px] text-ink-subtle">
+                      {experienceNote.trim().length}/240
+                    </span>
+                  </div>
+                  <p className="text-xs text-ink-muted">
+                    Share what stood out or what could be better. We keep all of
+                    your feedback intact without inventing praise.
                   </p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {REVIEW_STYLES.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setStyle(s)}
-                        className={cn(
-                          "min-h-12 rounded-xl border px-2.5 py-2 text-center transition-colors cursor-pointer",
-                          style === s
-                            ? "border-ink bg-ink text-white"
-                            : "border-border-strong bg-surface text-ink hover:bg-surface-muted",
-                        )}
-                      >
-                        <p className="text-xs sm:text-sm font-semibold">
-                          {STYLE_LABELS[s].label}
-                        </p>
-                        <p
-                          className={cn(
-                            "text-[10px] leading-tight",
-                            style === s ? "text-white/80" : "text-ink-subtle",
-                          )}
-                        >
-                          {STYLE_LABELS[s].hint}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Optional Honest Context */}
-                <div className="space-y-2">
-                  <label
-                    htmlFor="customer_experience_note"
-                    className="block text-xs font-semibold uppercase tracking-wider text-ink-muted"
-                  >
-                    Add Your Own Experience (Optional)
-                  </label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {NEUTRAL_CONTEXT_CHIPS.map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        onClick={() => appendContextChip(chip)}
-                        className="rounded-full border border-border-strong bg-canvas px-3 py-1 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer"
-                      >
-                        + {chip}
-                      </button>
-                    ))}
-                  </div>
                   <textarea
                     id="customer_experience_note"
-                    rows={2}
+                    rows={3}
                     maxLength={240}
                     value={experienceNote}
-                    onChange={(e) => setExperienceNote(e.target.value)}
-                    placeholder="e.g., Crispy dosa, quick service, or anything honest you'd like mentioned..."
+                    onChange={(e) => {
+                      setExperienceNote(e.target.value);
+                      if (noteValidationError && e.target.value.trim()) {
+                        setNoteValidationError(null);
+                      }
+                    }}
+                    placeholder="e.g., Dosa crispy tha, chutney thodi watery thi..."
                     className="w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
                   />
+                  {noteValidationError && (
+                    <StatusBanner tone="warning">
+                      {noteValidationError}
+                    </StatusBanner>
+                  )}
                 </div>
 
-                {/* 1-Tap Generate Button */}
+                {/* 1-Tap Short Draft Button */}
                 <Button
                   type="button"
                   size="lg"
@@ -372,10 +478,14 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
                   onClick={handleGenerateDraft}
                 >
                   <Sparkles className="h-4 w-4" />
-                  {draftText ? "Regenerate Review Draft" : "Generate Review Draft"}
+                  {draftText ? "Regenerate Short Draft" : "Create Short Draft"}
                 </Button>
               </CardContent>
             </Card>
+
+            {fallbackNotice && (
+              <StatusBanner tone="warning">{fallbackNotice}</StatusBanner>
+            )}
 
             {/* Editable Draft Result + Copy & Google Review Link Card */}
             {draftText && (
@@ -397,10 +507,10 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
               <div className="space-y-2 flex-1">
                 <p>
-                  Every customer receives equal access to Google Reviews. Edit
-                  the draft freely so it reflects your genuine experience.
+                  Guests choose what to write and whether to post. Edit any text
+                  freely so it reflects your genuine visit.
                 </p>
-                {!draftText && googleUrlCheck.valid && (
+                {googleUrlCheck.valid && (
                   <a
                     href={googleUrlCheck.normalizedUrl}
                     target="_blank"
@@ -408,7 +518,7 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
                     onClick={() => logEvent("google_link_opened")}
                     className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
                   >
-                    Or open Google Reviews directly
+                    Open Google Reviews directly
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
@@ -419,7 +529,12 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
       </main>
 
       {/* Subtle Motive Media Brand Footer */}
-      <footer className="pb-24 pt-2 text-center text-[11px] text-ink-subtle">
+      <footer
+        className={cn(
+          "pt-2 text-center text-[11px] text-ink-subtle",
+          step === "dishes" ? "pb-28" : "pb-6",
+        )}
+      >
         Powered by{" "}
         <a
           href={AGENCY_WEBSITE_URL}
@@ -432,15 +547,16 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
       </footer>
 
       {/* Sticky Bottom Action Bar during Dish Selection */}
-      {step === "select" && (
+      {step === "dishes" && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border-subtle bg-surface/95 backdrop-blur-sm p-3.5">
           <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row">
             <Button
               type="button"
               size="lg"
               fullWidth
-              onClick={() => setStep("review")}
+              onClick={() => setStep("write")}
             >
+              <UtensilsCrossed className="h-4 w-4" />
               {selectedItems.length > 0
                 ? `Continue with ${selectedItems.length} ${
                     selectedItems.length === 1 ? "dish" : "dishes"
@@ -455,7 +571,7 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
                 size="lg"
                 onClick={() => {
                   setSelectedIds([]);
-                  setStep("review");
+                  setStep("write");
                 }}
               >
                 Skip dishes

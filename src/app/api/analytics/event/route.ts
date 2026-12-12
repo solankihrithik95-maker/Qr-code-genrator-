@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import {
+  getFixtureRestaurantBySlug,
+  isFixtureModeEnabled,
+} from "@/lib/fixtures/demo-restaurant";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { qrEventRequestSchema } from "@/lib/validators/review";
@@ -25,6 +29,18 @@ export async function POST(request: Request) {
     );
   }
 
+  const slug = parsed.data.restaurantSlug.toLowerCase();
+  if (isFixtureModeEnabled()) {
+    const fixture = getFixtureRestaurantBySlug(slug);
+    if (!fixture) {
+      return NextResponse.json(
+        { ok: false, error: "Restaurant not found." },
+        { status: 404 },
+      );
+    }
+    return NextResponse.json({ ok: true, fixture: true });
+  }
+
   const publicSupabase = createPublicSupabaseClient();
   if (!publicSupabase) {
     return NextResponse.json(
@@ -33,7 +49,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const slug = parsed.data.restaurantSlug.toLowerCase();
   const { data: restaurant, error: restaurantError } = await publicSupabase
     .from("restaurants")
     .select("id")

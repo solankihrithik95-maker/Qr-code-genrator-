@@ -89,10 +89,26 @@ describe("Phase 1: Zod Domain Schemas", () => {
       restaurantSlug: "apnaa-thhikaanaa",
       selectedItemIds: [],
       language: "hindi",
-      style: "short",
+      experienceNote: "Dosa crispy tha, chutney watery thi",
     });
     expect(req.language).toBe("hindi");
     expect(req.style).toBe("short");
+    expect(req.experienceNote).toBe("Dosa crispy tha, chutney watery thi");
+
+    const blankReq = generateReviewRequestSchema.safeParse({
+      restaurantSlug: "apnaa-thhikaanaa",
+      selectedItemIds: [],
+      language: "english",
+      experienceNote: "   ",
+    });
+    expect(blankReq.success).toBe(false);
+
+    const missingNoteReq = generateReviewRequestSchema.safeParse({
+      restaurantSlug: "apnaa-thhikaanaa",
+      selectedItemIds: [],
+      language: "english",
+    });
+    expect(missingNoteReq.success).toBe(false);
 
     const ev = qrEventRequestSchema.parse({
       restaurantSlug: "apnaa-thhikaanaa",

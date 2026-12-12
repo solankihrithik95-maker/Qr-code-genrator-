@@ -31,6 +31,14 @@ export async function generateReviewDraft(
     throw new Error("generateReviewDraft must only run on the server.");
   }
 
+  // No note, no AI call: dishes alone do not convey guest sentiment
+  if (!input.experienceNote?.trim()) {
+    return {
+      draftText: "",
+      generationSource: "fallback",
+    };
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!isUsableApiKey(apiKey)) {
     return {
@@ -50,7 +58,7 @@ export async function generateReviewDraft(
         contents: buildReviewUserPrompt(input),
         config: {
           systemInstruction: buildReviewSystemInstruction(),
-          temperature: 0.4,
+          temperature: 0.75,
           maxOutputTokens: 280,
         },
       }),

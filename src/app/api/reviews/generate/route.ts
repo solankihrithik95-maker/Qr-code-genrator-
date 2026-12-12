@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
+import { generateReviewDraft } from "@/lib/ai/gemini";
+import {
+  getFixtureRestaurantBySlug,
+  isFixtureModeEnabled,
+} from "@/lib/fixtures/demo-restaurant";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
-import { generateReviewDraft } from "@/lib/ai/gemini";
 import { generateReviewRequestSchema } from "@/lib/validators/review";
 import type { SelectedMenuItemSnapshot } from "@/types/domain";
 
@@ -27,6 +31,55 @@ export async function POST(request: Request) {
     );
   }
 
+  const slug = parsed.data.restaurantSlug.toLowerCase();
+
+  // Fixture mode isolates local demos & verification from production Supabase
+  if (isFixtureModeEnabled()) {
+    const fixture = getFixtureRestaurantBySlug(slug);
+    if (!fixture) {
+      return NextResponse.json(
+        { ok: false, error: "Restaurant not found." },
+        { status: 404 },
+      );
+    }
+
+    const activeById = new Map(
+      fixture.items
+        .filter((item) => item.is_active)
+        .map((item) => [item.id, item.name]),
+    );
+    const verifiedItems = parsed.data.selectedItemIds
+      .map((id) => {
+        const name = activeById.get(id);
+        return name ? { id, name } : null;
+      })
+      .filter((item): item is SelectedMenuItemSnapshot => item !== null);
+
+    const { draftText, generationSource } = await generateReviewDraft({
+      restaurantName: fixture.restaurant.name,
+      dishNames: verifiedItems.map((item) => item.name),
+      language: parsed.data.language,
+      style: parsed.data.style,
+      experienceNote: parsed.data.experienceNote,
+    });
+
+    if (!draftText) {
+      return NextResponse.json(
+        { ok: false, error: "Please share a short note about your visit first." },
+        { status: 400 },
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      fixture: true,
+      sessionId: crypto.randomUUID(),
+      draftText,
+      generationSource,
+      selectedItems: verifiedItems,
+    });
+  }
+
   const publicSupabase = createPublicSupabaseClient();
   if (!publicSupabase) {
     return NextResponse.json(
@@ -35,7 +88,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const slug = parsed.data.restaurantSlug.toLowerCase();
   const { data: restaurant, error: restaurantError } = await publicSupabase
     .from("restaurants")
     .select("id, name, slug")
@@ -77,6 +129,13 @@ export async function POST(request: Request) {
     style: parsed.data.style,
     experienceNote: parsed.data.experienceNote,
   });
+
+  if (!draftText) {
+    return NextResponse.json(
+      { ok: false, error: "Please share a short note about your visit first." },
+      { status: 400 },
+    );
+  }
 
   // Persist session & draft cleanly without requiring anon SELECT privileges
   const writer = createAdminSupabaseClient() ?? publicSupabase;
