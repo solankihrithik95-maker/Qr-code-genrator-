@@ -8,6 +8,7 @@ import {
   EyeOff,
   FolderPlus,
   ImagePlus,
+  ListPlus,
   Pencil,
   Plus,
   Search,
@@ -17,10 +18,12 @@ import {
 } from "lucide-react";
 import { uploadRestaurantAsset } from "@/lib/supabase/storage";
 import { cn } from "@/lib/utils/cn";
+import { parseBulkMenuLines } from "@/lib/utils/menu-bulk";
 import type { MenuCategory, MenuItem } from "@/types/domain";
 import {
   createCategoryAction,
   createMenuItemAction,
+  createMenuItemsBulkAction,
   deleteCategoryAction,
   deleteMenuItemAction,
   toggleMenuItemActiveAction,
@@ -84,6 +87,14 @@ export function MenuManager({
   const [uploadingItemImage, setUploadingItemImage] = useState(false);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
 
+  // Bulk dish importer state
+  const [bulkFormOpen, setBulkFormOpen] = useState(false);
+  const [bulkCategoryId, setBulkCategoryId] = useState<string>("");
+  const [bulkText, setBulkText] = useState("");
+  const [savingBulk, setSavingBulk] = useState(false);
+
+  const parsedBulkDishes = useMemo(() => parseBulkMenuLines(bulkText), [bulkText]);
+
   const categoryNameById = useMemo(() => {
     const map = new Map<string, string>();
     for (const cat of categories) {
@@ -133,7 +144,51 @@ export function MenuManager({
     setItemImageUrl(null);
     setItemIsActive(true);
     setItemDisplayOrder(items.length + 1);
+    setBulkFormOpen(false);
     setItemFormOpen(true);
+  }
+
+  function openBulkImportForm() {
+    setItemFormOpen(false);
+    setBulkCategoryId(
+      selectedCategoryFilter !== "all" && selectedCategoryFilter !== "uncategorized"
+        ? selectedCategoryFilter
+        : (categories[0]?.id ?? ""),
+    );
+    setBulkText("");
+    setBulkFormOpen(true);
+  }
+
+  async function handleSaveBulkItems(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (parsedBulkDishes.length === 0) return;
+
+    setBanner(null);
+    setSavingBulk(true);
+    try {
+      const result = await createMenuItemsBulkAction({
+        category_id: bulkCategoryId ? bulkCategoryId : null,
+        items: parsedBulkDishes,
+        starting_order: items.length + 1,
+      });
+
+      if (!result.ok || !result.data) {
+        setBanner({ tone: "error", text: result.message });
+        return;
+      }
+
+      setItems((prev) =>
+        [...prev, ...result.data!].sort(
+          (a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name),
+        ),
+      );
+      setBulkText("");
+      setBulkFormOpen(false);
+      setBanner({ tone: "success", text: result.message });
+      router.refresh();
+    } finally {
+      setSavingBulk(false);
+    }
   }
 
   function openEditItemForm(item: MenuItem) {
@@ -498,13 +553,116 @@ export function MenuManager({
               anytime when sold out or seasonal.
             </CardDescription>
           </div>
-          <Button type="button" onClick={openNewItemForm} size="md">
-            <Plus className="h-4 w-4" />
-            Add Dish
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={openBulkImportForm}
+              size="md"
+            >
+              <ListPlus className="h-4 w-4" />
+              Bulk Add Dishes
+            </Button>
+            <Button type="button" onClick={openNewItemForm} size="md">
+              <Plus className="h-4 w-4" />
+              Add Dish
+            </Button>
+          </div>
         </CardHeader>
 
         <CardContent className="space-y-5">
+          {/* Bulk Import Panel */}
+          {bulkFormOpen && (
+            <form
+              onSubmit={handleSaveBulkItems}
+              className="rounded-2xl border border-brand/30 bg-brand-soft/40 p-4 sm:p-5 space-y-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-base font-semibold text-ink">
+                    Bulk Add Dishes (1 per line)
+                  </h4>
+                  <p className="text-xs text-ink-muted">
+                    Paste up to 100 dishes at once. Optionally add a description
+                    after <code>|</code> (e.g., <code>Masala Dosa | Crisp dosa</code>).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBulkFormOpen(false)}
+                  className="rounded-lg p-1.5 text-ink-muted hover:bg-surface"
+                  aria-label="Close bulk dish form"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="bulk_category"
+                  className="block text-sm font-medium text-ink"
+                >
+                  Category for all pasted dishes
+                </label>
+                <select
+                  id="bulk_category"
+                  value={bulkCategoryId}
+                  onChange={(e) => setBulkCategoryId(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+                >
+                  <option value="">Uncategorized</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="bulk_dishes_text"
+                    className="block text-sm font-medium text-ink"
+                  >
+                    Dish List
+                  </label>
+                  <Badge variant="brand">
+                    {parsedBulkDishes.length}{" "}
+                    {parsedBulkDishes.length === 1 ? "dish" : "dishes"} detected
+                  </Badge>
+                </div>
+                <textarea
+                  id="bulk_dishes_text"
+                  rows={6}
+                  required
+                  value={bulkText}
+                  onChange={(e) => setBulkText(e.target.value)}
+                  placeholder={"Masala Dosa | Crisp golden dosa with potato masala\nIdli Vada Sambar\nButter Pav Bhaji\nFilter Coffee"}
+                  className="w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setBulkFormOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  loading={savingBulk}
+                  disabled={parsedBulkDishes.length === 0}
+                >
+                  Import {parsedBulkDishes.length}{" "}
+                  {parsedBulkDishes.length === 1 ? "Dish" : "Dishes"}
+                </Button>
+              </div>
+            </form>
+          )}
+
           {/* Add/Edit Dish Panel */}
           {itemFormOpen && (
             <form

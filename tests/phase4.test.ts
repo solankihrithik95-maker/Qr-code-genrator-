@@ -3,6 +3,7 @@ import {
   buildRestaurantAssetPath,
   validateImageFile,
 } from "@/lib/supabase/storage";
+import { parseBulkMenuLines } from "@/lib/utils/menu-bulk";
 import { menuCategorySchema, menuItemSchema } from "@/lib/validators/restaurant";
 
 describe("Phase 4: Menu Management Validation & Storage Helpers", () => {
@@ -19,11 +20,25 @@ describe("Phase 4: Menu Management Validation & Storage Helpers", () => {
       validateImageFile({ type: "image/svg+xml", size: 1024 }).valid,
     ).toBe(false);
     expect(
-      validateImageFile({ type: "image/jpeg", size: 6 * 1024 * 1024 }).valid,
+      validateImageFile({ type: "image/jpeg", size: 22 * 1024 * 1024 }).valid,
     ).toBe(false);
+    expect(
+      validateImageFile({ type: "image/jpeg", size: 8 * 1024 * 1024 }).valid,
+    ).toBe(true);
     expect(validateImageFile({ type: "image/png", size: 512_000 }).valid).toBe(
       true,
     );
+  });
+
+  it("parses bulk dish lines with optional pipe descriptions", () => {
+    const parsed = parseBulkMenuLines(
+      "Masala Dosa | Crisp dosa\n\nIdli Vada Sambar\nPaneer Chilly | ",
+    );
+    expect(parsed).toEqual([
+      { name: "Masala Dosa", description: "Crisp dosa" },
+      { name: "Idli Vada Sambar", description: null },
+      { name: "Paneer Chilly", description: null },
+    ]);
   });
 
   it("validates category & dish creation schemas", () => {

@@ -254,6 +254,110 @@ export async function createMenuItemAction(payload: {
   };
 }
 
+export async function createMenuItemsBulkAction(payload: {
+  category_id: string | null;
+  items: Array<{ name: string; description?: string | null }>;
+  starting_order?: number;
+}): Promise<MenuActionResult<MenuItem[]>> {
+  const context = await getAuthenticatedAdminContext();
+  if (context.status !== "ready") {
+    return { ok: false, message: "Authentication required." };
+  }
+
+  if (!Array.isArray(payload.items) || payload.items.length === 0) {
+    return { ok: false, message: "Enter at least one dish name to import." };
+  }
+
+  if (payload.items.length > 100) {
+    return {
+      ok: false,
+      message: "You can bulk-add up to 100 dishes per batch.",
+    };
+  }
+
+  let validatedCategoryId: string | null = null;
+  if (payload.category_id) {
+    const catCheck = uuidSchema.safeParse(payload.category_id);
+    if (!catCheck.success) {
+      return { ok: false, message: "Invalid category selected." };
+    }
+    validatedCategoryId = catCheck.data;
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return { ok: false, message: "Supabase client unavailable." };
+  }
+
+  if (validatedCategoryId) {
+    const { data: cat } = await supabase
+      .from("menu_categories")
+      .select("id")
+      .eq("id", validatedCategoryId)
+      .eq("restaurant_id", context.restaurant.id)
+      .maybeSingle();
+
+    if (!cat) {
+      return { ok: false, message: "Selected category does not exist." };
+    }
+  }
+
+  const baseOrder = Math.max(0, Math.floor(payload.starting_order ?? 1));
+  const rowsToInsert: Array<{
+    restaurant_id: string;
+    category_id: string | null;
+    name: string;
+    description: string | null;
+    image_url: null;
+    is_active: boolean;
+    display_order: number;
+  }> = [];
+
+  for (let i = 0; i < payload.items.length; i += 1) {
+    const raw = payload.items[i];
+    const parsed = menuItemSchema.safeParse({
+      name: raw?.name,
+      category_id: validatedCategoryId,
+      description: raw?.description ?? undefined,
+      is_active: true,
+      display_order: baseOrder + i,
+    });
+
+    if (!parsed.success) {
+      return {
+        ok: false,
+        message: `Line ${i + 1}: ${parsed.error.issues[0]?.message ?? "Invalid dish name."}`,
+      };
+    }
+
+    rowsToInsert.push({
+      restaurant_id: context.restaurant.id,
+      category_id: parsed.data.category_id,
+      name: parsed.data.name,
+      description: parsed.data.description,
+      image_url: null,
+      is_active: true,
+      display_order: parsed.data.display_order,
+    });
+  }
+
+  const { data, error } = await supabase
+    .from("menu_items")
+    .insert(rowsToInsert)
+    .select("*");
+
+  if (error || !data) {
+    return { ok: false, message: error?.message ?? "Failed to import dishes." };
+  }
+
+  revalidateMenuRoutes(context.restaurant.slug);
+  return {
+    ok: true,
+    message: `Added ${data.length} ${data.length === 1 ? "dish" : "dishes"} to your menu.`,
+    data: data as MenuItem[],
+  };
+}
+
 export async function updateMenuItemAction(payload: {
   id: string;
   name: string;
