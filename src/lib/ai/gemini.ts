@@ -8,7 +8,7 @@ import {
 } from "./prompts";
 
 const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
-const GEMINI_TIMEOUT_MS = 8000;
+const GEMINI_TIMEOUT_MS = 4500;
 
 function isUsableApiKey(value: string | undefined): value is string {
   if (!value) return false;
@@ -31,8 +31,10 @@ export async function generateReviewDraft(
     throw new Error("generateReviewDraft must only run on the server.");
   }
 
-  // No note, no AI call: dishes alone do not convey guest sentiment
-  if (!input.experienceNote?.trim()) {
+  // No guest note or highlights -> no AI call (dishes alone do not express sentiment)
+  const hasNote = Boolean(input.experienceNote?.trim());
+  const hasHighlights = Boolean(input.highlightIds?.length);
+  if (!hasNote && !hasHighlights) {
     return {
       draftText: "",
       generationSource: "fallback",

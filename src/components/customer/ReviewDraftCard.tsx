@@ -28,7 +28,7 @@ export function ReviewDraftCard({
   restaurantName: string;
   googleReviewUrl: string;
   draftText: string;
-  generationSource: GenerationSource | null;
+  generationSource: GenerationSource | "instant" | null;
   regenerating: boolean;
   onChangeDraft: (nextText: string) => void;
   onRegenerate: () => void;
@@ -74,24 +74,22 @@ export function ReviewDraftCard({
   }
 
   return (
-    <Card className="border-brand/35 shadow-sm">
-      <CardContent className="p-4 sm:p-5 space-y-4">
+    <Card className="border-brand/40 shadow-sm">
+      <CardContent className="p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-sm font-semibold text-ink">
-              Review, Edit & Post on Google
+              3. Ready to Post on Google
             </p>
             <p className="text-xs text-ink-muted">
-              Make any edits so the review reflects your own visit.
+              Edit freely, then tap below to copy & open Google.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant={generationSource === "gemini" ? "brand" : "neutral"}>
               {generationSource === "gemini"
-                ? "Gemini Draft"
-                : generationSource === "fallback"
-                  ? "Quick Draft"
-                  : "Your Words"}
+                ? "AI Polished"
+                : "Instant Draft"}
             </Badge>
             <button
               type="button"
@@ -100,13 +98,13 @@ export function ReviewDraftCard({
               className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-brand hover:bg-brand-soft cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Regenerate
+              New Wording
             </button>
           </div>
         </div>
 
         <textarea
-          rows={4}
+          rows={3}
           value={draftText}
           onChange={(e) => {
             setCopied(false);
@@ -114,21 +112,20 @@ export function ReviewDraftCard({
             onChangeDraft(e.target.value);
           }}
           aria-label="Editable review draft"
-          className="w-full rounded-xl border border-border-strong bg-canvas px-3.5 py-3 text-sm leading-relaxed text-ink focus:border-brand focus:bg-surface focus:outline-none"
+          className="w-full rounded-xl border border-border-strong bg-canvas px-3.5 py-2.5 text-sm leading-relaxed text-ink focus:border-brand focus:bg-surface focus:outline-none"
         />
 
         {copyError && <StatusBanner tone="warning">{copyError}</StatusBanner>}
 
         {openedAfterCopy && (
           <StatusBanner tone="success" title="Review Copied to Clipboard">
-            Now tap and hold inside <strong>{restaurantName}</strong>&apos;s
-            Google review box and choose <strong>Paste</strong> to post your
-            review.
+            Tap and hold inside <strong>{restaurantName}</strong>&apos;s Google
+            review box and choose <strong>Paste</strong>.
           </StatusBanner>
         )}
 
         {/* Primary 1-Tap Copy + Open Google Reviews CTA */}
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {urlCheck.valid ? (
             <a
               href={urlCheck.normalizedUrl}
@@ -173,15 +170,12 @@ export function ReviewDraftCard({
           </Button>
         </div>
 
-        {/* Clear Manual Paste Guidance (Google Policy Compliant) */}
-        <div className="flex items-start gap-2.5 rounded-xl bg-canvas p-3.5 text-xs text-ink-muted">
+        <div className="flex items-start gap-2 rounded-xl bg-canvas p-3 text-xs text-ink-muted">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
           <p>
-            <strong>1-Tap shortcut:</strong> Tapping{" "}
-            <strong>Copy Review & Open Google Reviews</strong> automatically
-            copies your text and opens Google. Just long-press{" "}
-            <strong>Paste</strong> inside Google&apos;s review box before
-            voluntarily submitting.
+            <strong>1-Tap shortcut:</strong> Tapping above copies your review
+            and opens Google. Long-press <strong>Paste</strong> inside Google
+            to submit if you wish.
           </p>
         </div>
       </CardContent>

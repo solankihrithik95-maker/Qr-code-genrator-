@@ -40,21 +40,21 @@ const CUSTOMER_STEPS = [
     step: "01",
     title: "Scan Table or Counter QR",
     description:
-      "Diners choose right away: open Google directly in 1 tap or tap Help me put it into words.",
+      "Diners see your digital menu immediately—with a 1-tap Write on Google shortcut at the top.",
     icon: QrCode,
   },
   {
     step: "02",
-    title: "Tap Dishes (Optional)",
+    title: "Tap Dishes Ordered",
     description:
-      "Pick dishes ordered to give context—or skip straight to typing a quick note.",
+      "Pick dishes right off the menu in one tap—or skip straight ahead with zero login.",
     icon: UtensilsCrossed,
   },
   {
     step: "03",
-    title: "Share Honest Visit Notes",
+    title: "1-Tap Highlights = Instant Draft",
     description:
-      "Turns a few rough words in English, Hindi, or Hinglish into a concise editable draft—keeping your meaning intact.",
+      "Tap quick experience chips in English, Hindi, or Hinglish—the draft generates in 0 seconds, with optional AI polish.",
     icon: MessageSquareText,
   },
   {

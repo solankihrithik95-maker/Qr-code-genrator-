@@ -1,28 +1,41 @@
 import { z } from "zod";
+import { HIGHLIGHT_IDS } from "../reviews/highlights";
 import {
   QR_EVENT_TYPES,
   REVIEW_LANGUAGES,
   REVIEW_STYLES,
 } from "../../types/domain";
 
-export const generateReviewRequestSchema = z.object({
-  restaurantSlug: z.string().trim().min(2).max(80),
-  selectedItemIds: z.array(z.string().uuid()).max(15).default([]),
-  language: z.enum(REVIEW_LANGUAGES).default("english"),
-  style: z.enum(REVIEW_STYLES).default("short"),
-  experienceNote: z
-    .string()
-    .trim()
-    .min(
-      1,
-      "Please share a short note about your visit before generating a draft.",
-    )
-    .max(240, "Experience note must be 240 characters or fewer."),
-});
+export const generateReviewRequestSchema = z
+  .object({
+    restaurantSlug: z.string().trim().min(2).max(80),
+    selectedItemIds: z.array(z.string().uuid()).max(15).default([]),
+    language: z.enum(REVIEW_LANGUAGES).default("english"),
+    style: z.enum(REVIEW_STYLES).default("short"),
+    highlightIds: z.array(z.enum(HIGHLIGHT_IDS)).max(6).default([]),
+    experienceNote: z
+      .string()
+      .trim()
+      .max(240, "Experience note must be 240 characters or fewer.")
+      .optional()
+      .transform((val) => (val && val.length > 0 ? val : undefined)),
+  })
+  .refine(
+    (data) => Boolean(data.experienceNote) || data.highlightIds.length > 0,
+    {
+      message:
+        "Please tap an experience highlight or share a short note before generating a draft.",
+      path: ["experienceNote"],
+    },
+  );
 
 export const qrEventRequestSchema = z.object({
   restaurantSlug: z.string().trim().min(2).max(80),
   eventType: z.enum(QR_EVENT_TYPES),
+  sessionId: z.string().uuid().optional(),
+  selectedItemIds: z.array(z.string().uuid()).max(15).optional(),
+  language: z.enum(REVIEW_LANGUAGES).optional(),
+  draftText: z.string().trim().min(1).max(600).optional(),
 });
 
 export type GenerateReviewRequest = z.infer<typeof generateReviewRequestSchema>;

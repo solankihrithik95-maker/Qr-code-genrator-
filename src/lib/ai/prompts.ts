@@ -1,3 +1,5 @@
+import { describeHighlightsForPrompt } from "@/lib/reviews/instant-draft";
+import type { ExperienceHighlightId } from "@/lib/reviews/highlights";
 import type { ReviewLanguage, ReviewStyle } from "@/types/domain";
 
 export interface DraftGenerationInput {
@@ -5,6 +7,7 @@ export interface DraftGenerationInput {
   dishNames: string[];
   language: ReviewLanguage;
   style: ReviewStyle;
+  highlightIds?: ExperienceHighlightId[];
   experienceNote?: string;
 }
 
@@ -18,11 +21,11 @@ const LANGUAGE_GUIDANCE: Record<ReviewLanguage, string> = {
 
 const STYLE_GUIDANCE: Record<ReviewStyle, string> = {
   short:
-    "Keep it to 1–2 concise sentences (under 40 words) preserving every point from the guest's note cleanly.",
+    "Keep it to 1–2 concise sentences (under 40 words) preserving every point from the guest's note and selected highlights cleanly.",
   natural:
     "Keep it to 1–2 crisp, conversational sentences without padding or extra filler.",
   detailed:
-    "Keep it concise and direct, staying strictly within what the guest wrote without padding.",
+    "Keep it concise and direct, staying strictly within what the guest shared without padding.",
 };
 
 const VARIATION_ANGLES = [
@@ -35,7 +38,7 @@ export function buildReviewSystemInstruction(): string {
   return [
     "You format honest, realistic Google review drafts for restaurant diners.",
     "STRICT GROUNDING RULES:",
-    "1. Use ONLY the restaurant name, the customer-selected dishes (if any), and the customer's explicit experience note. If selected dishes are listed, mention all of them naturally.",
+    "1. Use ONLY the restaurant name, the customer-selected dishes (if any), the customer-tapped highlights (if any), and the customer's explicit experience note. If selected dishes are listed, mention all of them naturally.",
     "2. PRESERVE EVERY CUSTOMER POINT VERBATIM IN MEANING: Keep both praise AND criticisms intact. For example, if the guest wrote 'Dosa crispy tha, chutney watery thi', the output MUST include BOTH points faithfully. NEVER delete, soften, spin, or contradict negative feedback.",
     "3. NEVER invent taste, quality, freshness, service speed, wait times, staff names, cleanliness, ambience, value, or star ratings—and NEVER exaggerate mild words with boosters like 'amazing', 'best', 'sach mein bohot', or 'ekdum' unless the customer wrote them.",
     "4. Vary sentence phrasing naturally so repeated drafts do not read like identical copy-paste templates.",
@@ -53,7 +56,13 @@ export function buildReviewUserPrompt(
       ? `Selected dishes: ${input.dishNames.join(", ")}`
       : "Selected dishes: None selected";
 
-  const trimmedNote = input.experienceNote?.trim() ?? "";
+  const highlights = describeHighlightsForPrompt(input.highlightIds ?? []);
+  const highlightsLine =
+    highlights.length > 0
+      ? `Tapped experience highlights: ${highlights.join(", ")}`
+      : "Tapped experience highlights: None";
+
+  const trimmedNote = input.experienceNote?.trim() || "None";
   const angleIdx =
     typeof angleSeed === "number"
       ? Math.abs(angleSeed) % VARIATION_ANGLES.length
@@ -62,6 +71,7 @@ export function buildReviewUserPrompt(
   return [
     `Restaurant: ${input.restaurantName}`,
     dishesLine,
+    highlightsLine,
     `Customer experience note (must preserve every detail, positive or critical, without exaggeration): ${trimmedNote}`,
     `Language: ${LANGUAGE_GUIDANCE[input.language]}`,
     `Length & formatting: ${STYLE_GUIDANCE[input.style]}`,

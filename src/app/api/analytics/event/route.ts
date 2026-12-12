@@ -6,6 +6,7 @@ import {
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { qrEventRequestSchema } from "@/lib/validators/review";
+import type { SelectedMenuItemSnapshot } from "@/types/domain";
 
 export async function POST(request: Request) {
   let rawBody: unknown;
@@ -73,6 +74,48 @@ export async function POST(request: Request) {
       { ok: false, error: "Failed to record analytics event." },
       { status: 500 },
     );
+  }
+
+  // Optional zero-wait background sync when a diner copies or opens Google using an instant draft
+  if (parsed.data.sessionId && parsed.data.draftText) {
+    let verifiedItems: SelectedMenuItemSnapshot[] = [];
+    const itemIds = parsed.data.selectedItemIds ?? [];
+
+    if (itemIds.length > 0) {
+      const { data: menuRows } = await publicSupabase
+        .from("menu_items")
+        .select("id, name")
+        .eq("restaurant_id", restaurant.id)
+        .eq("is_active", true)
+        .in("id", itemIds);
+
+      if (menuRows && menuRows.length > 0) {
+        const nameById = new Map(menuRows.map((row) => [row.id, row.name]));
+        verifiedItems = itemIds
+          .map((id) => {
+            const name = nameById.get(id);
+            return name ? { id, name } : null;
+          })
+          .filter((item): item is SelectedMenuItemSnapshot => item !== null);
+      }
+    }
+
+    const { error: sessionErr } = await writer.from("review_sessions").insert({
+      id: parsed.data.sessionId,
+      restaurant_id: restaurant.id,
+      selected_items: verifiedItems,
+      language: parsed.data.language ?? "english",
+    });
+
+    if (!sessionErr) {
+      await writer.from("review_drafts").insert({
+        restaurant_id: restaurant.id,
+        session_id: parsed.data.sessionId,
+        draft_text: parsed.data.draftText,
+        style: "short",
+        generation_source: "fallback",
+      });
+    }
   }
 
   return NextResponse.json({ ok: true });

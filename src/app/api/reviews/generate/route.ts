@@ -60,12 +60,16 @@ export async function POST(request: Request) {
       dishNames: verifiedItems.map((item) => item.name),
       language: parsed.data.language,
       style: parsed.data.style,
+      highlightIds: parsed.data.highlightIds,
       experienceNote: parsed.data.experienceNote,
     });
 
     if (!draftText) {
       return NextResponse.json(
-        { ok: false, error: "Please share a short note about your visit first." },
+        {
+          ok: false,
+          error: "Please tap a highlight or share a short note first.",
+        },
         { status: 400 },
       );
     }
@@ -127,12 +131,16 @@ export async function POST(request: Request) {
     dishNames: verifiedItems.map((item) => item.name),
     language: parsed.data.language,
     style: parsed.data.style,
+    highlightIds: parsed.data.highlightIds,
     experienceNote: parsed.data.experienceNote,
   });
 
   if (!draftText) {
     return NextResponse.json(
-      { ok: false, error: "Please share a short note about your visit first." },
+      {
+        ok: false,
+        error: "Please tap a highlight or share a short note first.",
+      },
       { status: 400 },
     );
   }

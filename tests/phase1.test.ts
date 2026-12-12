@@ -85,15 +85,28 @@ describe("Phase 1: Zod Domain Schemas", () => {
   });
 
   it("validates review generation & QR event requests", () => {
-    const req = generateReviewRequestSchema.parse({
+    const reqWithNote = generateReviewRequestSchema.parse({
       restaurantSlug: "apnaa-thhikaanaa",
       selectedItemIds: [],
       language: "hindi",
       experienceNote: "Dosa crispy tha, chutney watery thi",
     });
-    expect(req.language).toBe("hindi");
-    expect(req.style).toBe("short");
-    expect(req.experienceNote).toBe("Dosa crispy tha, chutney watery thi");
+    expect(reqWithNote.language).toBe("hindi");
+    expect(reqWithNote.style).toBe("short");
+    expect(reqWithNote.experienceNote).toBe(
+      "Dosa crispy tha, chutney watery thi",
+    );
+
+    const reqWithHighlights = generateReviewRequestSchema.parse({
+      restaurantSlug: "treat-adda",
+      selectedItemIds: [],
+      language: "hinglish",
+      highlightIds: ["good_taste", "quick_service"],
+    });
+    expect(reqWithHighlights.highlightIds).toEqual([
+      "good_taste",
+      "quick_service",
+    ]);
 
     const blankReq = generateReviewRequestSchema.safeParse({
       restaurantSlug: "apnaa-thhikaanaa",
@@ -103,17 +116,21 @@ describe("Phase 1: Zod Domain Schemas", () => {
     });
     expect(blankReq.success).toBe(false);
 
-    const missingNoteReq = generateReviewRequestSchema.safeParse({
+    const missingNoteAndHighlights = generateReviewRequestSchema.safeParse({
       restaurantSlug: "apnaa-thhikaanaa",
       selectedItemIds: [],
       language: "english",
     });
-    expect(missingNoteReq.success).toBe(false);
+    expect(missingNoteAndHighlights.success).toBe(false);
 
     const ev = qrEventRequestSchema.parse({
       restaurantSlug: "apnaa-thhikaanaa",
-      eventType: "qr_scan",
+      eventType: "review_copied",
+      sessionId: "00000000-0000-4000-8000-000000000010",
+      language: "hinglish",
+      draftText: "Treat Adda mein Pizza Momo try kiya — khana kaafi tasty tha.",
     });
-    expect(ev.eventType).toBe("qr_scan");
+    expect(ev.eventType).toBe("review_copied");
+    expect(ev.language).toBe("hinglish");
   });
 });

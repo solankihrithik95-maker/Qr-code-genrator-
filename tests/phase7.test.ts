@@ -13,7 +13,7 @@ import { validateGoogleReviewUrl } from "@/lib/validators/google-url";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 
-describe("Phase 7: Copy, Google Link, Diner Flow & Sales Integration", () => {
+describe("Phase 7: Copy, Google Link, Fast Diner Flow & Sales Integration", () => {
   it("handles clipboard copy and sync-first copy safely in non-DOM test environments", async () => {
     expect(await copyTextToClipboard("")).toBe(false);
     expect(await copyTextToClipboard("Ordered Masala Dosa")).toBe(false);
@@ -45,19 +45,16 @@ describe("Phase 7: Copy, Google Link, Diner Flow & Sales Integration", () => {
     ).toBe(true);
   });
 
-  it("exposes two immediate choices, requires guest notes, and falls back to guest words on AI failure", () => {
+  it("provides instant 0ms composition, direct Google shortcut, and optional AI polish", () => {
     const flowSource = fs.readFileSync(
       path.join(ROOT, "src/components/customer/CustomerReviewFlow.tsx"),
       "utf8",
     );
 
     expect(flowSource).toContain("Write on Google");
-    expect(flowSource).toContain("Help me put it into words");
-    expect(flowSource).toContain(
-      "What would you like to share about your visit?",
-    );
-    expect(flowSource).toContain('style: "short"');
-    expect(flowSource).toContain("setDraftText(trimmedNote)");
+    expect(flowSource).toContain("composeInstantDraft");
+    expect(flowSource).toContain("EXPERIENCE_HIGHLIGHTS");
+    expect(flowSource).toContain("Polish with AI");
     expect(flowSource).not.toContain("Writing Style");
   });
 
