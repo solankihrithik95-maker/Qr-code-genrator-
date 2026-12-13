@@ -508,6 +508,12 @@ export default function HomePage() {
               Visit {AGENCY_WEBSITE_URL.replace("https://", "")}
               <ExternalLink className="h-3 w-3" />
             </a>
+            <Link href="/privacy" className="hover:text-ink">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-ink">
+              Terms
+            </Link>
             <Link href="/dashboard" className="hover:text-ink">
               Admin Dashboard
             </Link>

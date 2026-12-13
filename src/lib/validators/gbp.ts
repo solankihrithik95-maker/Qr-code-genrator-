@@ -1,0 +1,78 @@
+import { z } from "zod";
+import { REVIEW_LANGUAGES } from "@/types/domain";
+
+export const REPLY_TONES = ["warm", "seo", "recovery"] as const;
+export type ReplyTone = (typeof REPLY_TONES)[number];
+
+export const REPLY_TONE_LABELS: Record<
+  ReplyTone,
+  { label: string; hint: string }
+> = {
+  warm: {
+    label: "Warm Thank You",
+    hint: "Friendly & appreciative",
+  },
+  seo: {
+    label: "Local SEO Boost",
+    hint: "Includes dishes & locality naturally",
+  },
+  recovery: {
+    label: "Service Recovery",
+    hint: "Polite apology for 1–3★ feedback",
+  },
+};
+
+export const POST_TOPICS = ["STANDARD", "OFFER", "EVENT"] as const;
+export type GbpPostTopic = (typeof POST_TOPICS)[number];
+
+export const POST_TOPIC_LABELS: Record<GbpPostTopic, string> = {
+  STANDARD: "What's New",
+  OFFER: "Special Offer",
+  EVENT: "Event / Spotlight",
+};
+
+export const POST_CTAS = ["ORDER", "CALL", "LEARN_MORE"] as const;
+export type GbpPostCta = (typeof POST_CTAS)[number];
+
+export const POST_CTA_LABELS: Record<GbpPostCta, string> = {
+  ORDER: "Order online",
+  CALL: "Call now",
+  LEARN_MORE: "Learn more",
+};
+
+export const gbpReplyRequestSchema = z.object({
+  customerReview: z
+    .string()
+    .trim()
+    .min(2, "Paste the customer review text first.")
+    .max(1000, "Customer review must be 1000 characters or fewer."),
+  rating: z.coerce.number().int().min(1).max(5).default(5),
+  tone: z.enum(REPLY_TONES).default("warm"),
+  language: z.enum(REVIEW_LANGUAGES).default("english"),
+});
+
+export const gbpPostGenerateSchema = z.object({
+  topicType: z.enum(POST_TOPICS).default("STANDARD"),
+  ctaType: z.enum(POST_CTAS).default("LEARN_MORE"),
+  featuredDish: z.string().trim().max(80).optional(),
+  promoAngle: z
+    .string()
+    .trim()
+    .max(240, "Details must be 240 characters or fewer.")
+    .optional(),
+  language: z.enum(REVIEW_LANGUAGES).default("english"),
+  scheduledFor: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  saveToQueue: z.boolean().default(true),
+});
+
+export const gbpPostPatchSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["draft", "scheduled", "published"]),
+});
+
+export type GbpReplyRequest = z.infer<typeof gbpReplyRequestSchema>;
+export type GbpPostGenerateRequest = z.infer<typeof gbpPostGenerateSchema>;

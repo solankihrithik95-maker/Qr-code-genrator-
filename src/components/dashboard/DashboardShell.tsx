@@ -11,6 +11,7 @@ import {
   Menu,
   QrCode,
   Settings,
+  Sparkles,
   UtensilsCrossed,
   X,
 } from "lucide-react";
@@ -29,6 +30,7 @@ const ACTIVE_NAV_ITEMS: NavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { label: "Menu Management", href: "/dashboard/menu", icon: UtensilsCrossed },
   { label: "QR Code Studio", href: "/dashboard/qr", icon: QrCode },
+  { label: "GBP Reply & Posts", href: "/dashboard/gbp", icon: Sparkles },
   { label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
   { label: "Restaurant Settings", href: "/dashboard/settings", icon: Settings },
 ];
