@@ -17,7 +17,7 @@ export interface ExperienceHighlightOption {
   id: ExperienceHighlightId;
   label: string;
   polarity: "positive" | "critical";
-  phrases: Record<ReviewLanguage, string>;
+  phrases: Record<ReviewLanguage, readonly string[]>;
 }
 
 export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
@@ -26,9 +26,21 @@ export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
     label: "Tasty food",
     polarity: "positive",
     phrases: {
-      english: "the food tasted good",
-      hindi: "खाना स्वादिष्ट था",
-      hinglish: "khana kaafi tasty tha",
+      english: [
+        "the food tasted good",
+        "enjoyed the taste of the food",
+        "flavours were really nice",
+      ],
+      hindi: [
+        "खाना स्वादिष्ट था",
+        "खाने का स्वाद बहुत अच्छा लगा",
+        "स्वाद बढ़िया था",
+      ],
+      hinglish: [
+        "khana kaafi tasty tha",
+        "taste bahut accha laga",
+        "food ka taste badhiya tha",
+      ],
     },
   },
   {
@@ -36,9 +48,21 @@ export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
     label: "Fresh & hot",
     polarity: "positive",
     phrases: {
-      english: "everything was served fresh and hot",
-      hindi: "सब कुछ ताज़ा और गरमा-गरम सर्व हुआ",
-      hinglish: "sab fresh aur garam serve hua",
+      english: [
+        "everything was served fresh and hot",
+        "food arrived hot and crisp",
+        "served nice and fresh",
+      ],
+      hindi: [
+        "सब कुछ ताज़ा और गरमा-गरम सर्व हुआ",
+        "खाना बिल्कुल ताज़ा और गरम मिला",
+        "फ्रेश और क्रिस्पी सर्व किया गया",
+      ],
+      hinglish: [
+        "sab fresh aur garam serve hua",
+        "garam aur crispy serve hua",
+        "food bilkul fresh mila",
+      ],
     },
   },
   {
@@ -46,9 +70,21 @@ export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
     label: "Fast service",
     polarity: "positive",
     phrases: {
-      english: "service was quick",
-      hindi: "सर्विस तेज़ थी",
-      hinglish: "service kaafi fast thi",
+      english: [
+        "service was quick",
+        "order came out fast",
+        "did not have to wait long",
+      ],
+      hindi: [
+        "सर्विस तेज़ थी",
+        "ऑर्डर जल्दी मिल गया",
+        "ज़्यादा इंतज़ार नहीं करना पड़ा",
+      ],
+      hinglish: [
+        "service kaafi fast thi",
+        "order jaldi aa gaya",
+        "zyada wait nahi karna pada",
+      ],
     },
   },
   {
@@ -56,9 +92,21 @@ export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
     label: "Friendly staff",
     polarity: "positive",
     phrases: {
-      english: "staff was polite and helpful",
-      hindi: "स्टाफ का व्यवहार अच्छा था",
-      hinglish: "staff kaafi polite aur helpful tha",
+      english: [
+        "staff was polite and helpful",
+        "friendly team at the counter",
+        "people here were welcoming",
+      ],
+      hindi: [
+        "स्टाफ का व्यवहार अच्छा था",
+        "स्टाफ काफी विनम्र और मददगार था",
+        "काउंटर पर स्टाफ मिलनसार था",
+      ],
+      hinglish: [
+        "staff kaafi polite aur helpful tha",
+        "staff ka nature friendly laga",
+        "team kaafi welcoming thi",
+      ],
     },
   },
   {
@@ -66,9 +114,21 @@ export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
     label: "Value for money",
     polarity: "positive",
     phrases: {
-      english: "good value for money",
-      hindi: "कीमत के हिसाब से अच्छी वैल्यू लगी",
-      hinglish: "price ke hisaab se value for money laga",
+      english: [
+        "good value for money",
+        "fair pricing for the portion",
+        "worth the price",
+      ],
+      hindi: [
+        "कीमत के हिसाब से अच्छी वैल्यू लगी",
+        "दाम और मात्रा दोनों सही लगे",
+        "पैसे वसूल लगा",
+      ],
+      hinglish: [
+        "price ke hisaab se value for money laga",
+        "portion aur rate dono sahi lage",
+        "budget-friendly aur worth it laga",
+      ],
     },
   },
   {
@@ -76,9 +136,21 @@ export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
     label: "Good vibe",
     polarity: "positive",
     phrases: {
-      english: "nice place to sit and hang out",
-      hindi: "बैठने के लिए अच्छी जगह है",
-      hinglish: "baithne ke liye acchi jagah hai",
+      english: [
+        "nice place to sit and hang out",
+        "comfortable seating and vibe",
+        "pleasant spot to eat",
+      ],
+      hindi: [
+        "बैठने के लिए अच्छी जगह है",
+        "माहौल साफ और आरामदायक लगा",
+        "खाने के लिए बढ़िया माहौल है",
+      ],
+      hinglish: [
+        "baithne ke liye acchi jagah hai",
+        "sitting aur vibe kaafi chill laga",
+        "clean aur cozy spot hai",
+      ],
     },
   },
   {
@@ -86,9 +158,21 @@ export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
     label: "Wait was a bit long",
     polarity: "critical",
     phrases: {
-      english: "waiting time felt a bit long",
-      hindi: "थोड़ा इंतज़ार ज़्यादा लगा",
-      hinglish: "thoda wait time zyada laga",
+      english: [
+        "waiting time felt a bit long",
+        "service took slightly longer than expected",
+        "order took a little extra time",
+      ],
+      hindi: [
+        "थोड़ा इंतज़ार ज़्यादा लगा",
+        "ऑर्डर आने में थोड़ा ज़्यादा समय लगा",
+        "सर्विस थोड़ी तेज़ हो सकती थी",
+      ],
+      hinglish: [
+        "thoda wait time zyada laga",
+        "order aane mein thoda extra time laga",
+        "service thodi fast ho sakti thi",
+      ],
     },
   },
   {
@@ -96,9 +180,21 @@ export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
     label: "Taste could improve",
     polarity: "critical",
     phrases: {
-      english: "taste could be a bit better",
-      hindi: "स्वाद थोड़ा और बेहतर हो सकता था",
-      hinglish: "taste thoda aur better ho sakta tha",
+      english: [
+        "taste could be a bit better",
+        "seasoning felt slightly off for me",
+        "flavour could use a small touch-up",
+      ],
+      hindi: [
+        "स्वाद थोड़ा और बेहतर हो सकता था",
+        "फ्लेवर उम्मीद से थोड़ा हल्का लगा",
+        "स्वाद में थोड़ा सुधार हो सकता है",
+      ],
+      hinglish: [
+        "taste thoda aur better ho sakta tha",
+        "flavour thoda aur balanced ho sakta tha",
+        "taste expectations se thoda kam laga",
+      ],
     },
   },
 ] as const;

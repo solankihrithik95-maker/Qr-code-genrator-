@@ -42,9 +42,15 @@ function joinClauseList(items: string[], conjunction: string): string {
   return `${items.slice(0, -1).join(", ")} ${conjunction} ${items[items.length - 1]}`;
 }
 
+function pickBySeed<T>(variants: readonly T[], seed: number): T {
+  const idx = Math.abs(seed) % variants.length;
+  return variants[idx] ?? variants[0]!;
+}
+
 function buildHighlightClause(
   highlightIds: ExperienceHighlightId[],
   language: ReviewLanguage,
+  phraseSeed: number,
 ): string | null {
   const uniqueIds = Array.from(new Set(highlightIds));
   const selected = uniqueIds
@@ -55,10 +61,12 @@ function buildHighlightClause(
 
   const positives = selected
     .filter((item) => item.polarity === "positive")
-    .map((item) => item.phrases[language]);
+    .map((item, idx) => pickBySeed(item.phrases[language], phraseSeed + idx));
   const criticals = selected
     .filter((item) => item.polarity === "critical")
-    .map((item) => item.phrases[language]);
+    .map((item, idx) =>
+      pickBySeed(item.phrases[language], phraseSeed + idx + 1),
+    );
 
   const andWord =
     language === "hindi" ? "और" : language === "hinglish" ? "aur" : "and";
@@ -78,15 +86,11 @@ function buildHighlightClause(
   return posText || critText || null;
 }
 
-function pickBySeed(variants: string[], seed: number): string {
-  const idx = Math.abs(seed) % variants.length;
-  return variants[idx] ?? variants[0]!;
-}
-
 /**
  * Generates an instant (0ms) grounded review draft strictly from the selected
  * dishes, customer-tapped honest highlights, and optional custom note.
- * Returns "" if neither dishes, highlights, nor custom note were provided.
+ * Combines 8+ sentence structures x 3 phrasing variants per highlight for
+ * natural non-repetitive drafts without inventing opinions or filler.
  */
 export function composeInstantDraft(input: InstantDraftInput): string {
   const {
@@ -98,11 +102,16 @@ export function composeInstantDraft(input: InstantDraftInput): string {
     variationSeed = 0,
   } = input;
 
-  const highlightClause = buildHighlightClause(highlightIds, language);
+  // Offset phrase index independently from sentence structure index
+  const phraseSeed = Math.floor(Math.abs(variationSeed) / 3);
+  const highlightClause = buildHighlightClause(
+    highlightIds,
+    language,
+    phraseSeed,
+  );
   const note = cleanNoteSentence(experienceNote);
   const hasDishes = dishNames.length > 0;
 
-  // Nothing provided at all -> don't invent generic filler
   if (!hasDishes && !highlightClause && !note) {
     return "";
   }
@@ -119,6 +128,11 @@ export function composeInstantDraft(input: InstantDraftInput): string {
           `${restaurantName} में ${dishesHi} ऑर्डर किया — ${highlightClause}।`,
           `आज ${restaurantName} से ${dishesHi} लिया, ${highlightClause}।`,
           `${dishesHi} (${restaurantName}) ट्राई किया और ${highlightClause}।`,
+          `${restaurantName} विज़िट करके ${dishesHi} खाया। ${capitalizeFirst(highlightClause)}।`,
+          `यहाँ ${restaurantName} में ${dishesHi} लिया — ${highlightClause}।`,
+          `${dishesHi} के लिए ${restaurantName} गया था; ${highlightClause}।`,
+          `आज का ऑर्डर ${restaurantName} से ${dishesHi} रहा, जहाँ ${highlightClause}।`,
+          `${restaurantName} पर ${dishesHi} ट्राई किया — ${highlightClause}।`,
         ],
         variationSeed,
       )}${noteSuffix}`;
@@ -130,6 +144,9 @@ export function composeInstantDraft(input: InstantDraftInput): string {
           `${restaurantName} में ${dishesHi} ऑर्डर किया।`,
           `आज ${restaurantName} से ${dishesHi} ट्राई किया।`,
           `${dishesHi} (${restaurantName}) लिया।`,
+          `${restaurantName} विज़िट किया और ${dishesHi} खाया।`,
+          `आज ${restaurantName} पर ${dishesHi} ऑर्डर किया था।`,
+          `यहाँ ${restaurantName} से ${dishesHi} ट्राई किया।`,
         ],
         variationSeed,
       )}${noteSuffix}`;
@@ -140,6 +157,8 @@ export function composeInstantDraft(input: InstantDraftInput): string {
         [
           `${restaurantName} में ${highlightClause}।`,
           `आज ${restaurantName} विज़िट किया — ${highlightClause}।`,
+          `${restaurantName} गया था, और ${highlightClause}।`,
+          `${capitalizeFirst(highlightClause)} (${restaurantName})।`,
         ],
         variationSeed,
       )}${noteSuffix}`;
@@ -149,6 +168,7 @@ export function composeInstantDraft(input: InstantDraftInput): string {
       [
         `${restaurantName} विज़िट किया। ${note}`,
         `${restaurantName}: ${note}`,
+        `आज ${restaurantName} गया था। ${note}`,
       ],
       variationSeed,
     )}`;
@@ -161,6 +181,11 @@ export function composeInstantDraft(input: InstantDraftInput): string {
           `${restaurantName} mein ${dishesHinglish} try kiya — ${highlightClause}.`,
           `Aaj ${restaurantName} se ${dishesHinglish} order kiya, ${highlightClause}.`,
           `${dishesHinglish} at ${restaurantName} — ${highlightClause}.`,
+          `${restaurantName} gaya tha aur ${dishesHinglish} liya. ${capitalizeFirst(highlightClause)}.`,
+          `Yahan ${restaurantName} par ${dishesHinglish} khaya — ${highlightClause}.`,
+          `${restaurantName} se ${dishesHinglish} order kiya tha; ${highlightClause}.`,
+          `Aaj ${dishesHinglish} try kiya ${restaurantName} mein, aur ${highlightClause}.`,
+          `Stopped by ${restaurantName} for ${dishesHinglish} — ${highlightClause}.`,
         ],
         variationSeed,
       )}${noteSuffix}`;
@@ -172,6 +197,9 @@ export function composeInstantDraft(input: InstantDraftInput): string {
           `${restaurantName} mein ${dishesHinglish} order kiya.`,
           `Aaj ${restaurantName} se ${dishesHinglish} try kiya.`,
           `${dishesHinglish} at ${restaurantName}.`,
+          `${restaurantName} par ${dishesHinglish} liya aaj.`,
+          `Yahan ${restaurantName} mein ${dishesHinglish} khaya.`,
+          `Ordered ${dishesHinglish} from ${restaurantName}.`,
         ],
         variationSeed,
       )}${noteSuffix}`;
@@ -182,6 +210,8 @@ export function composeInstantDraft(input: InstantDraftInput): string {
         [
           `${restaurantName} mein ${highlightClause}.`,
           `Aaj ${restaurantName} visit kiya — ${highlightClause}.`,
+          `${restaurantName} gaya tha aur ${highlightClause}.`,
+          `${capitalizeFirst(highlightClause)} at ${restaurantName}.`,
         ],
         variationSeed,
       )}${noteSuffix}`;
@@ -191,6 +221,7 @@ export function composeInstantDraft(input: InstantDraftInput): string {
       [
         `${restaurantName} visit kiya. ${note}`,
         `${restaurantName} ke baare mein: ${note}`,
+        `Aaj ${restaurantName} gaya tha. ${note}`,
       ],
       variationSeed,
     )}`;
@@ -203,6 +234,11 @@ export function composeInstantDraft(input: InstantDraftInput): string {
         `Ordered ${dishesEn} at ${restaurantName} — ${highlightClause}.`,
         `Stopped by ${restaurantName} for ${dishesEn}, and ${highlightClause}.`,
         `Tried ${dishesEn} from ${restaurantName} — ${highlightClause}.`,
+        `Had ${dishesEn} at ${restaurantName}. ${capitalizeFirst(highlightClause)}.`,
+        `Picked up ${dishesEn} at ${restaurantName}, where ${highlightClause}.`,
+        `Went to ${restaurantName} for ${dishesEn} and noticed ${highlightClause}.`,
+        `My order of ${dishesEn} at ${restaurantName}: ${highlightClause}.`,
+        `Visited ${restaurantName} today for ${dishesEn} — ${highlightClause}.`,
       ],
       variationSeed,
     )}${noteSuffix}`;
@@ -214,6 +250,9 @@ export function composeInstantDraft(input: InstantDraftInput): string {
         `Ordered ${dishesEn} at ${restaurantName}.`,
         `Tried ${dishesEn} at ${restaurantName}.`,
         `Had ${dishesEn} from ${restaurantName}.`,
+        `Stopped by ${restaurantName} for ${dishesEn}.`,
+        `Picked up ${dishesEn} at ${restaurantName} today.`,
+        `Grabbed ${dishesEn} from ${restaurantName}.`,
       ],
       variationSeed,
     )}${noteSuffix}`;
@@ -224,6 +263,8 @@ export function composeInstantDraft(input: InstantDraftInput): string {
       [
         `${capitalizeFirst(highlightClause)} at ${restaurantName}.`,
         `Visited ${restaurantName} — ${highlightClause}.`,
+        `Stopped by ${restaurantName} today, and ${highlightClause}.`,
+        `At ${restaurantName}, ${highlightClause}.`,
       ],
       variationSeed,
     )}${noteSuffix}`;
@@ -233,6 +274,7 @@ export function composeInstantDraft(input: InstantDraftInput): string {
     [
       `Visited ${restaurantName}. ${note}`,
       `At ${restaurantName}: ${note}`,
+      `Stopped by ${restaurantName} today. ${note}`,
     ],
     variationSeed,
   )}`;

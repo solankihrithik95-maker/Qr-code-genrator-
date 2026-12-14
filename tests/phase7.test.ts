@@ -55,6 +55,7 @@ describe("Phase 7: Copy, Google Link, Fast Diner Flow & Sales Integration", () =
     expect(flowSource).toContain("composeInstantDraft");
     expect(flowSource).toContain("EXPERIENCE_HIGHLIGHTS");
     expect(flowSource).toContain("Polish with AI");
+    expect(flowSource).toContain("pickDifferentSeed");
     expect(flowSource).not.toContain("Writing Style");
   });
 

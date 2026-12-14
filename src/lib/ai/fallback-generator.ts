@@ -16,6 +16,6 @@ export function generateFallbackDraft(input: DraftGenerationInput): string {
     language: input.language,
     highlightIds: input.highlightIds,
     experienceNote: input.experienceNote,
-    variationSeed: Math.floor(Math.random() * 6),
+    variationSeed: Math.floor(Math.random() * 24),
   });
 }

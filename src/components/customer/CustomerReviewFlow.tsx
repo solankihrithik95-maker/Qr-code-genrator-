@@ -31,9 +31,22 @@ import { buttonClasses } from "@/components/ui/button";
 import { DishSelector } from "./DishSelector";
 import { ReviewDraftCard } from "./ReviewDraftCard";
 
+const VARIATION_POOL_SIZE = 24;
+
+function pickDifferentSeed(previous: number): number {
+  const next = Math.floor(Math.random() * VARIATION_POOL_SIZE);
+  return next === previous ? (next + 1) % VARIATION_POOL_SIZE : next;
+}
+
 type DinerStep = "menu" | "review";
 
-export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
+export function CustomerReviewFlow({
+  data,
+  initialSeed = 0,
+}: {
+  data: PublicRestaurantData;
+  initialSeed?: number;
+}) {
   const { restaurant, categories, items } = data;
   const hasActiveDishes = useMemo(
     () => items.some((item) => item.is_active),
@@ -49,7 +62,7 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
   );
   const [highlightIds, setHighlightIds] = useState<ExperienceHighlightId[]>([]);
   const [experienceNote, setExperienceNote] = useState("");
-  const [variationSeed, setVariationSeed] = useState(0);
+  const [variationSeed, setVariationSeed] = useState(initialSeed);
 
   // Manual edits or optional AI-polished output override the live 0ms instant draft
   const [customDraft, setCustomDraft] = useState<string | null>(null);
@@ -185,7 +198,17 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
 
   function handleShuffleWording() {
     resetOverrideToInstant();
-    setVariationSeed((prev) => (prev + 1) % 6);
+    setVariationSeed((prev) => pickDifferentSeed(prev));
+  }
+
+  function handleContinueToReview(clearDishes = false) {
+    resetOverrideToInstant();
+    if (clearDishes) {
+      setSelectedIds([]);
+    }
+    // Always serve fresh draft wording each time dishes are selected/confirmed
+    setVariationSeed((prev) => pickDifferentSeed(prev));
+    setStep("review");
   }
 
   async function handlePolishWithAi() {
@@ -590,7 +613,7 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
               type="button"
               size="lg"
               fullWidth
-              onClick={() => setStep("review")}
+              onClick={() => handleContinueToReview(false)}
             >
               <UtensilsCrossed className="h-4 w-4" />
               {selectedItems.length > 0
@@ -605,11 +628,7 @@ export function CustomerReviewFlow({ data }: { data: PublicRestaurantData }) {
                 type="button"
                 variant="outline"
                 size="lg"
-                onClick={() => {
-                  resetOverrideToInstant();
-                  setSelectedIds([]);
-                  setStep("review");
-                }}
+                onClick={() => handleContinueToReview(true)}
               >
                 Skip dishes
               </Button>

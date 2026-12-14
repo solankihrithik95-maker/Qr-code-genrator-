@@ -50,7 +50,12 @@ async function RestaurantQrContent({
     notFound();
   }
 
-  return <CustomerReviewFlow data={result.data} />;
+  return (
+    <CustomerReviewFlow
+      data={result.data}
+      initialSeed={result.initialSeed ?? 0}
+    />
+  );
 }
 
 export default function RestaurantQrPage({

@@ -21,32 +21,31 @@ const UNGROUNDED_PRAISE_WORDS = [
 ];
 
 describe("Phase 6: Instant Grounded Drafts & AI Polish Safeguards", () => {
-  it("composes 0ms grounded drafts cleanly across languages and varies openings by seed", () => {
+  it("composes 0ms grounded drafts across 24 variations without inventing praise", () => {
     for (const language of REVIEW_LANGUAGES) {
-      const d0 = composeInstantDraft({
-        restaurantName: "Treat Adda",
-        dishNames: ["Pizza Momo", "Margherita"],
-        language,
-        highlightIds: ["good_taste", "wait_a_bit_long"],
-        variationSeed: 0,
-      });
-      const d1 = composeInstantDraft({
-        restaurantName: "Treat Adda",
-        dishNames: ["Pizza Momo", "Margherita"],
-        language,
-        highlightIds: ["good_taste", "wait_a_bit_long"],
-        variationSeed: 1,
-      });
+      const uniqueDrafts = new Set<string>();
+      for (let seed = 0; seed < 24; seed++) {
+        const draft = composeInstantDraft({
+          restaurantName: "Treat Adda",
+          dishNames: ["Pizza Momo", "Margherita"],
+          language,
+          highlightIds: ["good_taste", "wait_a_bit_long"],
+          variationSeed: seed,
+        });
 
-      expect(d0).toContain("Treat Adda");
-      expect(d0).toContain("Pizza Momo");
-      expect(d0).toContain("Margherita");
-      expect(d0).not.toBe(d1);
+        expect(draft).toContain("Treat Adda");
+        expect(draft).toContain("Pizza Momo");
+        expect(draft).toContain("Margherita");
 
-      const lowered = d0.toLowerCase();
-      for (const forbidden of UNGROUNDED_PRAISE_WORDS) {
-        expect(lowered).not.toContain(forbidden);
+        const lowered = draft.toLowerCase();
+        for (const forbidden of UNGROUNDED_PRAISE_WORDS) {
+          expect(lowered).not.toContain(forbidden);
+        }
+        uniqueDrafts.add(draft);
       }
+
+      // 8 sentence structures x 3 phrasing variants yield high variety
+      expect(uniqueDrafts.size).toBeGreaterThanOrEqual(8);
     }
 
     // Completely blank inputs generate nothing

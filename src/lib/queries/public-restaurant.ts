@@ -11,9 +11,18 @@ import type {
 
 export async function getPublicRestaurantBySlug(
   rawSlug: string,
-): Promise<{ configured: boolean; data: PublicRestaurantData | null }> {
+): Promise<{
+  configured: boolean;
+  data: PublicRestaurantData | null;
+  initialSeed?: number;
+}> {
+  const initialSeed = Math.floor(Math.random() * 24);
   if (isFixtureModeEnabled()) {
-    return { configured: true, data: getFixtureRestaurantBySlug(rawSlug) };
+    return {
+      configured: true,
+      data: getFixtureRestaurantBySlug(rawSlug),
+      initialSeed,
+    };
   }
 
   const supabase = createPublicSupabaseClient();
@@ -58,6 +67,7 @@ export async function getPublicRestaurantBySlug(
 
   return {
     configured: true,
+    initialSeed,
     data: {
       restaurant,
       categories: (categoriesRes.data ?? []) as MenuCategory[],
