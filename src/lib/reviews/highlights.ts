@@ -30,8 +30,8 @@ export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
     phrases: {
       english: [
         "the food tasted good",
-        "enjoyed the taste of the food",
-        "flavours were really nice",
+        "I really liked the taste of the food",
+        "the flavours were really nice",
       ],
       hindi: [
         "खाना स्वादिष्ट था",
@@ -74,8 +74,8 @@ export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
     phrases: {
       english: [
         "service was quick",
-        "order came out fast",
-        "did not have to wait long",
+        "the order came out fast",
+        "we did not have to wait long",
       ],
       hindi: [
         "सर्विस तेज़ थी",

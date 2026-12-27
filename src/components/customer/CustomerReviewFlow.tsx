@@ -321,74 +321,75 @@ export function CustomerReviewFlow({
         />
 
         <div className="mx-auto max-w-2xl px-4 py-4 space-y-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3.5 min-w-0">
-              {restaurant.logo_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={restaurant.logo_url}
-                  alt={`${restaurant.name} logo`}
-                  style={{ borderColor: theme.borderHex }}
-                  className="h-16 w-16 shrink-0 rounded-2xl object-cover border bg-white p-0.5 shadow-xs"
-                />
-              ) : (
-                <div
-                  style={{
-                    backgroundColor: theme.primaryHex,
-                    color: theme.primaryText,
-                  }}
-                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-lg font-bold shadow-xs"
-                >
-                  {initials || "QR"}
-                </div>
-              )}
-
-              <div className="min-w-0">
-                <h1 className="truncate text-xl sm:text-2xl font-bold tracking-tight">
-                  {restaurant.name}
-                </h1>
-                {restaurant.theme_config?.subtitleBadge && (
-                  <p
-                    style={{ color: theme.primaryHex }}
-                    className="text-xs font-bold uppercase tracking-wider"
-                  >
-                    {restaurant.theme_config.subtitleBadge}
-                  </p>
-                )}
-                {restaurant.description && (
-                  <p
-                    style={{ color: theme.mutedHex }}
-                    className="mt-0.5 line-clamp-2 text-xs sm:text-sm"
-                  >
-                    {restaurant.description}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {googleUrlCheck.valid && (
-              <a
-                href={googleUrlCheck.normalizedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() =>
-                  logEvent("google_link_opened", { flowMode: "direct" })
-                }
+          <div className="flex items-center gap-3.5 min-w-0">
+            {restaurant.logo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={restaurant.logo_url}
+                alt={`${restaurant.name} logo`}
+                style={{ borderColor: theme.borderHex }}
+                className="h-16 w-16 shrink-0 rounded-2xl object-cover border bg-white p-0.5 shadow-xs"
+              />
+            ) : (
+              <div
                 style={{
-                  backgroundColor: theme.badgeBg,
-                  color: theme.badgeText,
+                  backgroundColor: theme.primaryHex,
+                  color: theme.primaryText,
                 }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold transition-opacity hover:opacity-90"
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-lg font-bold shadow-xs"
               >
-                Write on Google
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+                {initials || "QR"}
+              </div>
             )}
+
+            <div className="min-w-0 flex-1">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight leading-tight">
+                {restaurant.name}
+              </h1>
+              {restaurant.theme_config?.subtitleBadge && (
+                <p
+                  style={{ color: theme.primaryHex }}
+                  className="text-xs font-bold uppercase tracking-wider"
+                >
+                  {restaurant.theme_config.subtitleBadge}
+                </p>
+              )}
+              {restaurant.description && (
+                <p
+                  style={{ color: theme.mutedHex }}
+                  className="mt-0.5 text-xs sm:text-sm leading-snug"
+                >
+                  {restaurant.description}
+                </p>
+              )}
+            </div>
           </div>
 
-          {/* Badges (e.g., Pure Veg, Jain Food Available, Timings, Delivery Call) */}
-          {(badges.length > 0 || restaurant.timings || restaurant.phone) && (
+          {/* Direct Google link + Badges + Timings + Delivery Call */}
+          {(googleUrlCheck.valid ||
+            badges.length > 0 ||
+            restaurant.timings ||
+            restaurant.phone) && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
+              {googleUrlCheck.valid && (
+                <a
+                  href={googleUrlCheck.normalizedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    logEvent("google_link_opened", { flowMode: "direct" })
+                  }
+                  style={{
+                    backgroundColor: theme.accentHex,
+                    color: "#FFFFFF",
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-opacity hover:opacity-90 shadow-2xs"
+                >
+                  Write on Google
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+
               {badges.map((badgeLabel) => (
                 <span
                   key={badgeLabel}
@@ -510,10 +511,10 @@ export function CustomerReviewFlow({
               }
               className="flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
             >
-              <MessageSquarePlus className="h-4 w-4" />
-              Review Assistant
+              <MessageSquarePlus className="h-4 w-4 shrink-0" />
+              <span className="whitespace-nowrap">Review Assistant</span>
               {selectedItems.length > 0 && (
-                <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[10px]">
+                <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[10px] leading-none">
                   {selectedItems.length}
                 </span>
               )}
@@ -878,7 +879,7 @@ export function CustomerReviewFlow({
           }}
           className="fixed inset-x-0 bottom-0 z-20 border-t p-3 shadow-md"
         >
-          <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row">
+          <div className="mx-auto flex max-w-2xl items-center gap-2">
             <button
               type="button"
               onClick={() => handleContinueToReview(false)}
@@ -886,20 +887,23 @@ export function CustomerReviewFlow({
                 backgroundColor: theme.primaryHex,
                 color: theme.primaryText,
               }}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold shadow-xs transition-opacity hover:opacity-95 cursor-pointer"
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold shadow-xs transition-opacity hover:opacity-95 cursor-pointer"
             >
-              <Sparkles className="h-4 w-4" />
-              {selectedItems.length > 0
-                ? `Draft Review (${selectedItems.length} ${
-                    selectedItems.length === 1 ? "dish" : "dishes"
-                  } picked) →`
-                : "Share a Quick Google Review (10s) →"}
+              <Sparkles className="h-4 w-4 shrink-0" />
+              <span className="truncate">
+                {selectedItems.length > 0
+                  ? `Draft Review (${selectedItems.length} ${
+                      selectedItems.length === 1 ? "dish" : "dishes"
+                    }) →`
+                  : "Share a Quick Google Review (10s) →"}
+              </span>
             </button>
             {selectedItems.length > 0 && (
               <Button
                 type="button"
                 variant="outline"
                 size="lg"
+                className="shrink-0"
                 onClick={() => setSelectedIds([])}
               >
                 Clear

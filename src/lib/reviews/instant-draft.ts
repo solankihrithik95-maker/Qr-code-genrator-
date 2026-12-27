@@ -227,10 +227,10 @@ export function composeInstantDraft(input: InstantDraftInput): string {
         `Visited ${restaurantName} today for ${dishesEn}, and ${highlightClause}.`,
         `Ordered ${dishesEn} at ${restaurantName}; ${highlightClause}.`,
         `Tried ${dishesEn} from ${restaurantName}. ${capitalizeFirst(highlightClause)}.`,
-        `Dropped into ${restaurantName} for ${dishesEn} and noticed ${highlightClause}.`,
-        `Got the ${dishesEn} at ${restaurantName} — ${highlightClause}.`,
-        `Ate at ${restaurantName} today (${dishesEn}) — ${highlightClause}.`,
-        `Went to ${restaurantName} for ${dishesEn}, where ${highlightClause}.`,
+        `Stopped by ${restaurantName} for ${dishesEn} — ${highlightClause}.`,
+        `Got ${dishesEn} at ${restaurantName} and ${highlightClause}.`,
+        `Ate ${dishesEn} at ${restaurantName} today — ${highlightClause}.`,
+        `Went to ${restaurantName} for ${dishesEn}; ${highlightClause}.`,
       ],
       variationSeed,
     )}${noteSuffix}`;
@@ -252,7 +252,7 @@ export function composeInstantDraft(input: InstantDraftInput): string {
       [
         `Visited ${restaurantName} today — ${highlightClause}.`,
         `${capitalizeFirst(highlightClause)} at ${restaurantName}.`,
-        `Ate at ${restaurantName}, where ${highlightClause}.`,
+        `Stopped by ${restaurantName}, and ${highlightClause}.`,
         `At ${restaurantName}, ${highlightClause}.`,
       ],
       variationSeed,
