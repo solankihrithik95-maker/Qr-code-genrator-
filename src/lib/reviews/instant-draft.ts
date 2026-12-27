@@ -87,10 +87,10 @@ function buildHighlightClause(
 }
 
 /**
- * Generates an instant (0ms) grounded review draft strictly from the selected
- * dishes, customer-tapped honest highlights, and optional custom note.
- * Combines 8+ sentence structures x 3 phrasing variants per highlight for
- * natural non-repetitive drafts without inventing opinions or filler.
+ * Generates an instant (0ms) grounded review draft strictly from the diner's
+ * own experience note or tapped highlights (with optional selected dishes as
+ * context). Dishes alone represent what someone ordered—not an opinion—so empty
+ * highlights and empty notes return "" without inventing filler sentences.
  */
 export function composeInstantDraft(input: InstantDraftInput): string {
   const {
@@ -102,7 +102,6 @@ export function composeInstantDraft(input: InstantDraftInput): string {
     variationSeed = 0,
   } = input;
 
-  // Offset phrase index independently from sentence structure index
   const phraseSeed = Math.floor(Math.abs(variationSeed) / 3);
   const highlightClause = buildHighlightClause(
     highlightIds,
@@ -112,7 +111,7 @@ export function composeInstantDraft(input: InstantDraftInput): string {
   const note = cleanNoteSentence(experienceNote);
   const hasDishes = dishNames.length > 0;
 
-  if (!hasDishes && !highlightClause && !note) {
+  if (!highlightClause && !note) {
     return "";
   }
 
@@ -138,18 +137,15 @@ export function composeInstantDraft(input: InstantDraftInput): string {
       )}${noteSuffix}`;
     }
 
-    if (hasDishes) {
+    if (hasDishes && note) {
       return `${pickBySeed(
         [
-          `${restaurantName} में ${dishesHi} ऑर्डर किया।`,
-          `आज ${restaurantName} से ${dishesHi} ट्राई किया।`,
-          `${dishesHi} (${restaurantName}) लिया।`,
-          `${restaurantName} विज़िट किया और ${dishesHi} खाया।`,
-          `आज ${restaurantName} पर ${dishesHi} ऑर्डर किया था।`,
-          `यहाँ ${restaurantName} से ${dishesHi} ट्राई किया।`,
+          `${restaurantName} में ${dishesHi} ऑर्डर किया। ${note}`,
+          `आज ${restaurantName} से ${dishesHi} ट्राई किया। ${note}`,
+          `${dishesHi} (${restaurantName}): ${note}`,
         ],
         variationSeed,
-      )}${noteSuffix}`;
+      )}`;
     }
 
     if (highlightClause) {
@@ -191,18 +187,15 @@ export function composeInstantDraft(input: InstantDraftInput): string {
       )}${noteSuffix}`;
     }
 
-    if (hasDishes) {
+    if (hasDishes && note) {
       return `${pickBySeed(
         [
-          `${restaurantName} mein ${dishesHinglish} order kiya.`,
-          `Aaj ${restaurantName} se ${dishesHinglish} try kiya.`,
-          `${dishesHinglish} at ${restaurantName}.`,
-          `${restaurantName} par ${dishesHinglish} liya aaj.`,
-          `Yahan ${restaurantName} mein ${dishesHinglish} khaya.`,
-          `Ordered ${dishesHinglish} from ${restaurantName}.`,
+          `${restaurantName} mein ${dishesHinglish} order kiya. ${note}`,
+          `Aaj ${restaurantName} se ${dishesHinglish} try kiya. ${note}`,
+          `${dishesHinglish} at ${restaurantName}: ${note}`,
         ],
         variationSeed,
-      )}${noteSuffix}`;
+      )}`;
     }
 
     if (highlightClause) {
@@ -244,18 +237,15 @@ export function composeInstantDraft(input: InstantDraftInput): string {
     )}${noteSuffix}`;
   }
 
-  if (hasDishes) {
+  if (hasDishes && note) {
     return `${pickBySeed(
       [
-        `Ordered ${dishesEn} at ${restaurantName}.`,
-        `Tried ${dishesEn} at ${restaurantName}.`,
-        `Had ${dishesEn} from ${restaurantName}.`,
-        `Stopped by ${restaurantName} for ${dishesEn}.`,
-        `Picked up ${dishesEn} at ${restaurantName} today.`,
-        `Grabbed ${dishesEn} from ${restaurantName}.`,
+        `Ordered ${dishesEn} at ${restaurantName}. ${note}`,
+        `Tried ${dishesEn} at ${restaurantName}. ${note}`,
+        `Had ${dishesEn} from ${restaurantName}. ${note}`,
       ],
       variationSeed,
-    )}${noteSuffix}`;
+    )}`;
   }
 
   if (highlightClause) {

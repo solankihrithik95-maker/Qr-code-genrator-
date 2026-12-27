@@ -15,6 +15,8 @@ export async function GET() {
         env.supabaseUrlConfigured && env.supabaseAnonKeyConfigured,
       supabaseServiceRoleConfigured: env.supabaseServiceRoleConfigured,
       geminiConfigured: env.geminiConfigured,
+      publicGeminiEnabled: env.publicGeminiEnabled,
+      ownerGbpGeminiEnabled: env.ownerGbpGeminiEnabled,
       geminiModel: env.geminiModel,
       appUrl: env.appUrl,
     },

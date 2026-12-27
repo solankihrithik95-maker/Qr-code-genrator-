@@ -17,6 +17,7 @@ import { validateGoogleReviewUrl } from "@/lib/validators/google-url";
 import { LANGUAGE_LABELS } from "@/types/domain";
 import { CompleteRestaurantSetup } from "@/components/auth/CompleteRestaurantSetup";
 import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
+import { SuspendedNotice } from "@/components/auth/SuspendedNotice";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import {
   Badge,
@@ -41,6 +42,10 @@ async function DashboardOverviewContent() {
 
   if (context.status === "unauthenticated") {
     redirect("/login");
+  }
+
+  if (context.status === "suspended") {
+    return <SuspendedNotice />;
   }
 
   if (context.status === "needs_restaurant") {

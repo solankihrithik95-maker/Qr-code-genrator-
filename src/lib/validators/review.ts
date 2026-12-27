@@ -1,7 +1,9 @@
 import { z } from "zod";
-import { HIGHLIGHT_IDS } from "../reviews/highlights";
+import { HIGHLIGHT_IDS, MAX_HIGHLIGHT_SELECTION } from "../reviews/highlights";
 import {
   QR_EVENT_TYPES,
+  QR_FLOW_MODES,
+  QR_PLACEMENT_SOURCES,
   REVIEW_LANGUAGES,
   REVIEW_STYLES,
 } from "../../types/domain";
@@ -12,7 +14,10 @@ export const generateReviewRequestSchema = z
     selectedItemIds: z.array(z.string().uuid()).max(15).default([]),
     language: z.enum(REVIEW_LANGUAGES).default("english"),
     style: z.enum(REVIEW_STYLES).default("short"),
-    highlightIds: z.array(z.enum(HIGHLIGHT_IDS)).max(6).default([]),
+    highlightIds: z
+      .array(z.enum(HIGHLIGHT_IDS))
+      .max(MAX_HIGHLIGHT_SELECTION)
+      .default([]),
     experienceNote: z
       .string()
       .trim()
@@ -32,10 +37,12 @@ export const generateReviewRequestSchema = z
 export const qrEventRequestSchema = z.object({
   restaurantSlug: z.string().trim().min(2).max(80),
   eventType: z.enum(QR_EVENT_TYPES),
+  source: z.enum(QR_PLACEMENT_SOURCES).default("unknown"),
+  flowMode: z.enum(QR_FLOW_MODES).optional(),
+  clientEventId: z.string().uuid().optional(),
   sessionId: z.string().uuid().optional(),
   selectedItemIds: z.array(z.string().uuid()).max(15).optional(),
   language: z.enum(REVIEW_LANGUAGES).optional(),
-  draftText: z.string().trim().min(1).max(600).optional(),
 });
 
 export type GenerateReviewRequest = z.infer<typeof generateReviewRequestSchema>;

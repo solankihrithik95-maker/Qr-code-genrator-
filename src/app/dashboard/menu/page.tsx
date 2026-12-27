@@ -5,6 +5,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { MenuCategory, MenuItem } from "@/types/domain";
 import { CompleteRestaurantSetup } from "@/components/auth/CompleteRestaurantSetup";
 import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
+import { SuspendedNotice } from "@/components/auth/SuspendedNotice";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { MenuManager } from "@/components/dashboard/MenuManager";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
@@ -22,6 +23,10 @@ async function MenuPageContent() {
 
   if (context.status === "unauthenticated") {
     redirect("/login?next=/dashboard/menu");
+  }
+
+  if (context.status === "suspended") {
+    return <SuspendedNotice />;
   }
 
   if (context.status === "needs_restaurant") {

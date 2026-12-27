@@ -1,11 +1,20 @@
 import { NextResponse } from "next/server";
-import { getAuthenticatedAdminContext } from "@/lib/auth/restaurant-context";
+import { z } from "zod";
+import {
+  canManageMenu,
+  getAuthenticatedAdminContext,
+} from "@/lib/auth/restaurant-context";
 import { generateGoogleBusinessPost } from "@/lib/ai/gbp";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+import { readBoundedJsonBody } from "@/lib/security/request";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   gbpPostGenerateSchema,
   gbpPostPatchSchema,
 } from "@/lib/validators/gbp";
+
+const uuidSchema = z.string().uuid("Invalid post identifier.");
 
 export async function POST(request: Request) {
   const context = await getAuthenticatedAdminContext();
@@ -15,24 +24,50 @@ export async function POST(request: Request) {
       { status: 503 },
     );
   }
+  if (context.status === "suspended") {
+    return NextResponse.json(
+      { ok: false, error: "Your restaurant membership has been paused." },
+      { status: 403 },
+    );
+  }
   if (context.status !== "ready") {
     return NextResponse.json(
       { ok: false, error: "Authentication required." },
       { status: 401 },
     );
   }
-
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
+  if (!canManageMenu(context.profile.role)) {
     return NextResponse.json(
-      { ok: false, error: "Invalid JSON body." },
-      { status: 400 },
+      {
+        ok: false,
+        error: "Only owners or managers can create Google post drafts.",
+      },
+      { status: 403 },
     );
   }
 
-  const parsed = gbpPostGenerateSchema.safeParse(rawBody);
+  const limit = await checkRateLimit({
+    bucketKey: `gbp-post:tenant:${context.restaurant.id}`,
+    windowSeconds: 60,
+    maxHits: 20,
+    adminSupabase: createAdminSupabaseClient(),
+  });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many requests right now. Try in a minute." },
+      { status: 429 },
+    );
+  }
+
+  const bodyResult = await readBoundedJsonBody(request, 16_384);
+  if (!bodyResult.ok) {
+    return NextResponse.json(
+      { ok: false, error: bodyResult.error },
+      { status: bodyResult.status },
+    );
+  }
+
+  const parsed = gbpPostGenerateSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       {
@@ -68,9 +103,10 @@ export async function POST(request: Request) {
   });
 
   let savedRecord: unknown = null;
+  let persistenceAvailable = false;
   if (parsed.data.saveToQueue && supabase) {
     const status = parsed.data.scheduledFor ? "scheduled" : "draft";
-    const { data: inserted } = await supabase
+    const { data: inserted, error: insertError } = await supabase
       .from("gbp_scheduled_posts" as never)
       .insert({
         restaurant_id: context.restaurant.id,
@@ -86,36 +122,51 @@ export async function POST(request: Request) {
       .select("*")
       .maybeSingle();
 
-    savedRecord = inserted ?? null;
+    if (!insertError) {
+      persistenceAvailable = true;
+      savedRecord = inserted ?? null;
+    }
   }
 
   return NextResponse.json({
     ok: true,
     post: generated,
     savedRecord,
+    saved: savedRecord !== null,
+    persistenceAvailable,
   });
 }
 
 export async function PATCH(request: Request) {
   const context = await getAuthenticatedAdminContext();
+  if (context.status === "suspended") {
+    return NextResponse.json(
+      { ok: false, error: "Your restaurant membership has been paused." },
+      { status: 403 },
+    );
+  }
   if (context.status !== "ready") {
     return NextResponse.json(
       { ok: false, error: "Authentication required." },
       { status: 401 },
     );
   }
-
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
+  if (!canManageMenu(context.profile.role)) {
     return NextResponse.json(
-      { ok: false, error: "Invalid JSON body." },
-      { status: 400 },
+      { ok: false, error: "Only owners or managers can update post status." },
+      { status: 403 },
     );
   }
 
-  const parsed = gbpPostPatchSchema.safeParse(rawBody);
+  const bodyResult = await readBoundedJsonBody(request, 8_192);
+  if (!bodyResult.ok) {
+    return NextResponse.json(
+      { ok: false, error: bodyResult.error },
+      { status: bodyResult.status },
+    );
+  }
+
+  const parsed = gbpPostPatchSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: "Invalid post update." },
@@ -149,18 +200,30 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   const context = await getAuthenticatedAdminContext();
+  if (context.status === "suspended") {
+    return NextResponse.json(
+      { ok: false, error: "Your restaurant membership has been paused." },
+      { status: 403 },
+    );
+  }
   if (context.status !== "ready") {
     return NextResponse.json(
       { ok: false, error: "Authentication required." },
       { status: 401 },
     );
   }
+  if (!canManageMenu(context.profile.role)) {
+    return NextResponse.json(
+      { ok: false, error: "Only owners or managers can delete saved posts." },
+      { status: 403 },
+    );
+  }
 
   const { searchParams } = new URL(request.url);
-  const id = searchParams.get("id");
-  if (!id) {
+  const idCheck = uuidSchema.safeParse(searchParams.get("id"));
+  if (!idCheck.success) {
     return NextResponse.json(
-      { ok: false, error: "Post id is required." },
+      { ok: false, error: "Valid post id is required." },
       { status: 400 },
     );
   }
@@ -176,7 +239,7 @@ export async function DELETE(request: Request) {
   const { error } = await supabase
     .from("gbp_scheduled_posts" as never)
     .delete()
-    .eq("id", id)
+    .eq("id", idCheck.data)
     .eq("restaurant_id", context.restaurant.id);
 
   if (error) {

@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
-import { getAuthenticatedAdminContext } from "@/lib/auth/restaurant-context";
+import {
+  canManageMenu,
+  getAuthenticatedAdminContext,
+} from "@/lib/auth/restaurant-context";
 import { generateOwnerReviewReply } from "@/lib/ai/gbp";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+import { readBoundedJsonBody } from "@/lib/security/request";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { gbpReplyRequestSchema } from "@/lib/validators/gbp";
 
@@ -12,24 +18,50 @@ export async function POST(request: Request) {
       { status: 503 },
     );
   }
+  if (context.status === "suspended") {
+    return NextResponse.json(
+      { ok: false, error: "Your restaurant membership has been paused." },
+      { status: 403 },
+    );
+  }
   if (context.status !== "ready") {
     return NextResponse.json(
       { ok: false, error: "Authentication required." },
       { status: 401 },
     );
   }
-
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
+  if (!canManageMenu(context.profile.role)) {
     return NextResponse.json(
-      { ok: false, error: "Invalid JSON body." },
-      { status: 400 },
+      {
+        ok: false,
+        error: "Only owners or managers can draft Google review replies.",
+      },
+      { status: 403 },
     );
   }
 
-  const parsed = gbpReplyRequestSchema.safeParse(rawBody);
+  const limit = await checkRateLimit({
+    bucketKey: `gbp-reply:tenant:${context.restaurant.id}`,
+    windowSeconds: 60,
+    maxHits: 20,
+    adminSupabase: createAdminSupabaseClient(),
+  });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many reply drafts right now. Try in a minute." },
+      { status: 429 },
+    );
+  }
+
+  const bodyResult = await readBoundedJsonBody(request, 16_384);
+  if (!bodyResult.ok) {
+    return NextResponse.json(
+      { ok: false, error: bodyResult.error },
+      { status: bodyResult.status },
+    );
+  }
+
+  const parsed = gbpReplyRequestSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       {
@@ -63,10 +95,11 @@ export async function POST(request: Request) {
     language: parsed.data.language,
   });
 
-  // Gracefully persist reply history if migration 005 has been applied
+  // Explicitly report whether optional 005 history persistence succeeded
   let savedId: string | null = null;
+  let persistenceAvailable = false;
   if (supabase) {
-    const { data: inserted } = await supabase
+    const { data: inserted, error: insertError } = await supabase
       .from("gbp_reply_drafts" as never)
       .insert({
         restaurant_id: context.restaurant.id,
@@ -80,7 +113,10 @@ export async function POST(request: Request) {
       .select("id")
       .maybeSingle();
 
-    savedId = (inserted as { id?: string } | null)?.id ?? null;
+    if (!insertError) {
+      persistenceAvailable = true;
+      savedId = (inserted as { id?: string } | null)?.id ?? null;
+    }
   }
 
   return NextResponse.json({
@@ -88,5 +124,7 @@ export async function POST(request: Request) {
     replyText,
     generationSource,
     savedId,
+    saved: savedId !== null,
+    persistenceAvailable,
   });
 }

@@ -1,10 +1,11 @@
 import type { User } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import type { Profile, Restaurant } from "@/types/domain";
+import type { AdminRole, Profile, Restaurant } from "@/types/domain";
 
 export type AdminAuthContext =
   | { status: "unconfigured" }
   | { status: "unauthenticated" }
+  | { status: "suspended"; user: User }
   | { status: "needs_restaurant"; user: User }
   | {
       status: "ready";
@@ -12,6 +13,14 @@ export type AdminAuthContext =
       profile: Profile;
       restaurant: Restaurant;
     };
+
+export function canManageMenu(role: AdminRole): boolean {
+  return role === "owner" || role === "manager";
+}
+
+export function canManageRestaurantSettings(role: AdminRole): boolean {
+  return role === "owner";
+}
 
 export async function getAuthenticatedAdminContext(): Promise<AdminAuthContext> {
   const supabase = await createServerSupabaseClient();
@@ -36,6 +45,10 @@ export async function getAuthenticatedAdminContext(): Promise<AdminAuthContext> 
 
   if (!profile) {
     return { status: "needs_restaurant", user };
+  }
+
+  if ((profile as Profile).is_active === false) {
+    return { status: "suspended", user };
   }
 
   const { data: restaurant } = await supabase

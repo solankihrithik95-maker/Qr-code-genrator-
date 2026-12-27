@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getAuthenticatedAdminContext } from "@/lib/auth/restaurant-context";
+import {
+  canManageMenu,
+  getAuthenticatedAdminContext,
+} from "@/lib/auth/restaurant-context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   menuCategorySchema,
@@ -52,7 +55,19 @@ export async function createCategoryAction(payload: {
 }): Promise<MenuActionResult<MenuCategory>> {
   const context = await getAuthenticatedAdminContext();
   if (context.status !== "ready") {
-    return { ok: false, message: "Authentication required." };
+    return {
+      ok: false,
+      message:
+        context.status === "suspended"
+          ? "Your restaurant membership has been paused."
+          : "Authentication required.",
+    };
+  }
+  if (!canManageMenu(context.profile.role)) {
+    return {
+      ok: false,
+      message: "Only owners or managers can update the menu.",
+    };
   }
 
   const parsed = menuCategorySchema.safeParse(payload);
@@ -97,7 +112,19 @@ export async function updateCategoryAction(payload: {
 }): Promise<MenuActionResult<MenuCategory>> {
   const context = await getAuthenticatedAdminContext();
   if (context.status !== "ready") {
-    return { ok: false, message: "Authentication required." };
+    return {
+      ok: false,
+      message:
+        context.status === "suspended"
+          ? "Your restaurant membership has been paused."
+          : "Authentication required.",
+    };
+  }
+  if (!canManageMenu(context.profile.role)) {
+    return {
+      ok: false,
+      message: "Only owners or managers can update the menu.",
+    };
   }
 
   const idCheck = uuidSchema.safeParse(payload.id);
@@ -148,7 +175,19 @@ export async function deleteCategoryAction(
 ): Promise<MenuActionResult> {
   const context = await getAuthenticatedAdminContext();
   if (context.status !== "ready") {
-    return { ok: false, message: "Authentication required." };
+    return {
+      ok: false,
+      message:
+        context.status === "suspended"
+          ? "Your restaurant membership has been paused."
+          : "Authentication required.",
+    };
+  }
+  if (!canManageMenu(context.profile.role)) {
+    return {
+      ok: false,
+      message: "Only owners or managers can update the menu.",
+    };
   }
 
   const idCheck = uuidSchema.safeParse(categoryId);
@@ -188,7 +227,19 @@ export async function createMenuItemAction(payload: {
 }): Promise<MenuActionResult<MenuItem>> {
   const context = await getAuthenticatedAdminContext();
   if (context.status !== "ready") {
-    return { ok: false, message: "Authentication required." };
+    return {
+      ok: false,
+      message:
+        context.status === "suspended"
+          ? "Your restaurant membership has been paused."
+          : "Authentication required.",
+    };
+  }
+  if (!canManageMenu(context.profile.role)) {
+    return {
+      ok: false,
+      message: "Only owners or managers can update the menu.",
+    };
   }
 
   const parsed = menuItemSchema.safeParse({
@@ -261,7 +312,19 @@ export async function createMenuItemsBulkAction(payload: {
 }): Promise<MenuActionResult<MenuItem[]>> {
   const context = await getAuthenticatedAdminContext();
   if (context.status !== "ready") {
-    return { ok: false, message: "Authentication required." };
+    return {
+      ok: false,
+      message:
+        context.status === "suspended"
+          ? "Your restaurant membership has been paused."
+          : "Authentication required.",
+    };
+  }
+  if (!canManageMenu(context.profile.role)) {
+    return {
+      ok: false,
+      message: "Only owners or managers can update the menu.",
+    };
   }
 
   if (!Array.isArray(payload.items) || payload.items.length === 0) {
@@ -369,7 +432,19 @@ export async function updateMenuItemAction(payload: {
 }): Promise<MenuActionResult<MenuItem>> {
   const context = await getAuthenticatedAdminContext();
   if (context.status !== "ready") {
-    return { ok: false, message: "Authentication required." };
+    return {
+      ok: false,
+      message:
+        context.status === "suspended"
+          ? "Your restaurant membership has been paused."
+          : "Authentication required.",
+    };
+  }
+  if (!canManageMenu(context.profile.role)) {
+    return {
+      ok: false,
+      message: "Only owners or managers can update the menu.",
+    };
   }
 
   const idCheck = uuidSchema.safeParse(payload.id);
@@ -444,7 +519,19 @@ export async function toggleMenuItemActiveAction(payload: {
 }): Promise<MenuActionResult<MenuItem>> {
   const context = await getAuthenticatedAdminContext();
   if (context.status !== "ready") {
-    return { ok: false, message: "Authentication required." };
+    return {
+      ok: false,
+      message:
+        context.status === "suspended"
+          ? "Your restaurant membership has been paused."
+          : "Authentication required.",
+    };
+  }
+  if (!canManageMenu(context.profile.role)) {
+    return {
+      ok: false,
+      message: "Only owners or managers can update the menu.",
+    };
   }
 
   const idCheck = uuidSchema.safeParse(payload.id);
@@ -484,7 +571,19 @@ export async function deleteMenuItemAction(
 ): Promise<MenuActionResult> {
   const context = await getAuthenticatedAdminContext();
   if (context.status !== "ready") {
-    return { ok: false, message: "Authentication required." };
+    return {
+      ok: false,
+      message:
+        context.status === "suspended"
+          ? "Your restaurant membership has been paused."
+          : "Authentication required.",
+    };
+  }
+  if (!canManageMenu(context.profile.role)) {
+    return {
+      ok: false,
+      message: "Only owners or managers can update the menu.",
+    };
   }
 
   const idCheck = uuidSchema.safeParse(itemId);

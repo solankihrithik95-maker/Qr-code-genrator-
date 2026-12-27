@@ -74,4 +74,58 @@ describe("Phase 9: Analytics Aggregation", () => {
 
     expect(result.recentActivity[0]?.id).toBe("s2");
   });
+
+  it("separates placements and direct vs assisted Google clicks accurately", () => {
+    const result = aggregateRestaurantAnalytics({
+      events: [
+        {
+          event_type: "qr_scan",
+          source: "counter",
+          created_at: "2026-12-20T10:00:00Z",
+        },
+        {
+          event_type: "google_link_opened",
+          source: "counter",
+          flow_mode: "direct",
+          created_at: "2026-12-20T10:01:00Z",
+        },
+        {
+          event_type: "qr_scan",
+          source: "table",
+          created_at: "2026-12-20T11:00:00Z",
+        },
+        {
+          event_type: "google_link_opened",
+          source: "table",
+          flow_mode: "assisted",
+          created_at: "2026-12-20T11:02:00Z",
+        },
+        {
+          event_type: "google_link_opened",
+          created_at: "2026-12-01T11:02:00Z",
+        },
+      ],
+      sessions: [],
+      drafts: [],
+      windowTruncated: true,
+    });
+
+    expect(result.directGoogleClicks).toBe(1);
+    expect(result.assistedGoogleClicks).toBe(1);
+    expect(result.legacyGoogleClicks).toBe(1);
+    expect(result.windowTruncated).toBe(true);
+
+    const counter = result.sourceBreakdown.find((s) => s.source === "counter");
+    expect(counter).toEqual({
+      source: "counter",
+      scans: 1,
+      copied: 0,
+      directGoogleClicks: 1,
+      assistedGoogleClicks: 0,
+      totalGoogleClicks: 1,
+    });
+
+    const table = result.sourceBreakdown.find((s) => s.source === "table");
+    expect(table?.assistedGoogleClicks).toBe(1);
+  });
 });

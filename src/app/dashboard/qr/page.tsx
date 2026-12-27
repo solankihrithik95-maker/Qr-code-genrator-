@@ -6,6 +6,7 @@ import { getAuthenticatedAdminContext } from "@/lib/auth/restaurant-context";
 import { buildRestaurantQrUrl, generateQrDataUrl } from "@/lib/qr/generate-qr";
 import { CompleteRestaurantSetup } from "@/components/auth/CompleteRestaurantSetup";
 import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
+import { SuspendedNotice } from "@/components/auth/SuspendedNotice";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { QrStudio } from "@/components/dashboard/QrStudio";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
@@ -23,6 +24,10 @@ async function QrPageContent() {
 
   if (context.status === "unauthenticated") {
     redirect("/login?next=/dashboard/qr");
+  }
+
+  if (context.status === "suspended") {
+    return <SuspendedNotice />;
   }
 
   if (context.status === "needs_restaurant") {

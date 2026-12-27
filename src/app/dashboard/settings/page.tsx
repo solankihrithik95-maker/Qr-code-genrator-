@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuthenticatedAdminContext } from "@/lib/auth/restaurant-context";
 import { CompleteRestaurantSetup } from "@/components/auth/CompleteRestaurantSetup";
 import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
+import { SuspendedNotice } from "@/components/auth/SuspendedNotice";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { RestaurantSettingsForm } from "@/components/dashboard/RestaurantSettingsForm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
@@ -20,6 +21,10 @@ async function SettingsContent() {
 
   if (context.status === "unauthenticated") {
     redirect("/login?next=/dashboard/settings");
+  }
+
+  if (context.status === "suspended") {
+    return <SuspendedNotice />;
   }
 
   if (context.status === "needs_restaurant") {

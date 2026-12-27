@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getPublicAppUrl } from "@/lib/env";
+import { getPublicAppUrl, getServerEnvStatus } from "@/lib/env";
 import { getAuthenticatedAdminContext } from "@/lib/auth/restaurant-context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { CompleteRestaurantSetup } from "@/components/auth/CompleteRestaurantSetup";
 import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
+import { SuspendedNotice } from "@/components/auth/SuspendedNotice";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import {
   GbpStudio,
@@ -33,6 +34,10 @@ async function GbpPageContent() {
 
   if (context.status === "unauthenticated") {
     redirect("/login?next=/dashboard/gbp");
+  }
+
+  if (context.status === "suspended") {
+    return <SuspendedNotice />;
   }
 
   if (context.status === "needs_restaurant") {
@@ -114,11 +119,12 @@ async function GbpPageContent() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">
-            GBP Auto-Reply &amp; Post Studio
+            GBP Reply &amp; Post Planner
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Draft SEO-friendly Google review replies, schedule Google Maps
-            posts, and prepare your free Google Business Profile API approval.
+            Draft polite Google review replies and manual Google Business Profile
+            post checklists, plus view the requirements for future Google API
+            approval.
           </p>
         </div>
 
@@ -128,6 +134,7 @@ async function GbpPageContent() {
           initialReplies={initialReplies}
           initialPosts={initialPosts}
           schemaReady={schemaReady}
+          ownerAiEnabled={getServerEnvStatus().ownerGbpGeminiEnabled}
           appOrigin={appOrigin}
         />
       </div>

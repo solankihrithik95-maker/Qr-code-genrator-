@@ -1,14 +1,16 @@
 import type { ReviewLanguage } from "@/types/domain";
 
+export const MAX_HIGHLIGHT_SELECTION = 3;
+
 export const HIGHLIGHT_IDS = [
   "good_taste",
   "fresh_hot",
   "quick_service",
   "friendly_staff",
-  "value_for_money",
-  "nice_vibe",
   "wait_a_bit_long",
   "taste_could_improve",
+  "could_be_fresher",
+  "portion_felt_small",
 ] as const;
 
 export type ExperienceHighlightId = (typeof HIGHLIGHT_IDS)[number];
@@ -110,52 +112,8 @@ export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
     },
   },
   {
-    id: "value_for_money",
-    label: "Value for money",
-    polarity: "positive",
-    phrases: {
-      english: [
-        "good value for money",
-        "fair pricing for the portion",
-        "worth the price",
-      ],
-      hindi: [
-        "कीमत के हिसाब से अच्छी वैल्यू लगी",
-        "दाम और मात्रा दोनों सही लगे",
-        "पैसे वसूल लगा",
-      ],
-      hinglish: [
-        "price ke hisaab se value for money laga",
-        "portion aur rate dono sahi lage",
-        "budget-friendly aur worth it laga",
-      ],
-    },
-  },
-  {
-    id: "nice_vibe",
-    label: "Good vibe",
-    polarity: "positive",
-    phrases: {
-      english: [
-        "nice place to sit and hang out",
-        "comfortable seating and vibe",
-        "pleasant spot to eat",
-      ],
-      hindi: [
-        "बैठने के लिए अच्छी जगह है",
-        "माहौल साफ और आरामदायक लगा",
-        "खाने के लिए बढ़िया माहौल है",
-      ],
-      hinglish: [
-        "baithne ke liye acchi jagah hai",
-        "sitting aur vibe kaafi chill laga",
-        "clean aur cozy spot hai",
-      ],
-    },
-  },
-  {
     id: "wait_a_bit_long",
-    label: "Wait was a bit long",
+    label: "Wait felt long",
     polarity: "critical",
     phrases: {
       english: [
@@ -194,6 +152,50 @@ export const EXPERIENCE_HIGHLIGHTS: readonly ExperienceHighlightOption[] = [
         "taste thoda aur better ho sakta tha",
         "flavour thoda aur balanced ho sakta tha",
         "taste expectations se thoda kam laga",
+      ],
+    },
+  },
+  {
+    id: "could_be_fresher",
+    label: "Could be hotter",
+    polarity: "critical",
+    phrases: {
+      english: [
+        "food could have been served hotter",
+        "dishes arrived slightly lukewarm",
+        "temperature could be fresher out of the kitchen",
+      ],
+      hindi: [
+        "खाना थोड़ा और गरम हो सकता था",
+        "डिश थोड़ी और ताज़ी सर्व हो सकती थी",
+        "गर्माहट थोड़ी कम लगी",
+      ],
+      hinglish: [
+        "khana thoda aur garam ho sakta tha",
+        "food thoda thanda laga, aur fresh ho sakta tha",
+        "temperature thoda better ho sakta tha",
+      ],
+    },
+  },
+  {
+    id: "portion_felt_small",
+    label: "Portion felt small",
+    polarity: "critical",
+    phrases: {
+      english: [
+        "portion size felt a little small for the price",
+        "serving quantity could be slightly more generous",
+        "portion felt slightly light",
+      ],
+      hindi: [
+        "कीमत के हिसाब से मात्रा थोड़ी कम लगी",
+        "पोरशन थोड़ा और बड़ा हो सकता था",
+        "सर्व की गई मात्रा थोड़ी कम महसूस हुई",
+      ],
+      hinglish: [
+        "price ke hisaab se quantity thodi kam lagi",
+        "portion thoda aur zyada ho sakta tha",
+        "serving size thoda chhota laga",
       ],
     },
   },

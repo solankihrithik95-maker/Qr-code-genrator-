@@ -17,6 +17,30 @@ export const QR_EVENT_TYPES = [
 ] as const;
 export type QrEventType = (typeof QR_EVENT_TYPES)[number];
 
+export const QR_PLACEMENT_SOURCES = [
+  "counter",
+  "table",
+  "receipt",
+  "unknown",
+] as const;
+export type QrPlacementSource = (typeof QR_PLACEMENT_SOURCES)[number];
+
+export const QR_FLOW_MODES = ["direct", "assisted"] as const;
+export type QrFlowMode = (typeof QR_FLOW_MODES)[number];
+
+export function normalizeQrSource(raw?: string | null): QrPlacementSource {
+  if (!raw || typeof raw !== "string") return "unknown";
+  const normalized = raw.trim().toLowerCase();
+  if (
+    normalized === "counter" ||
+    normalized === "table" ||
+    normalized === "receipt"
+  ) {
+    return normalized;
+  }
+  return "unknown";
+}
+
 export interface Restaurant {
   id: string;
   name: string;
@@ -25,6 +49,8 @@ export interface Restaurant {
   description: string | null;
   google_review_url: string;
   default_language: ReviewLanguage;
+  public_enabled?: boolean;
+  paused_at?: string | null;
   created_at: string;
 }
 
@@ -33,6 +59,7 @@ export interface Profile {
   user_id: string;
   restaurant_id: string;
   role: AdminRole;
+  is_active?: boolean;
   created_at: string;
 }
 
@@ -81,13 +108,23 @@ export interface QrEvent {
   id: string;
   restaurant_id: string;
   event_type: QrEventType;
+  source?: QrPlacementSource;
+  flow_mode?: QrFlowMode | null;
+  client_event_id?: string | null;
   created_at: string;
 }
 
 export interface PublicRestaurantData {
   restaurant: Pick<
     Restaurant,
-    "id" | "name" | "slug" | "logo_url" | "description" | "google_review_url" | "default_language"
+    | "id"
+    | "name"
+    | "slug"
+    | "logo_url"
+    | "description"
+    | "google_review_url"
+    | "default_language"
+    | "public_enabled"
   >;
   categories: MenuCategory[];
   items: MenuItem[];

@@ -4,15 +4,28 @@ import {
   generateQrDataUrl,
   generateQrSvg,
 } from "@/lib/qr/generate-qr";
+import { normalizeQrSource } from "@/types/domain";
 
 describe("Phase 8: Dynamic QR Code Generation", () => {
-  it("builds normalized restaurant QR URLs without double slashes", () => {
+  it("builds normalized restaurant QR URLs and placement links without double slashes", () => {
     expect(
-      buildRestaurantQrUrl("https://menureview.vercel.app/", "apnaa-thhikaanaa"),
-    ).toBe("https://menureview.vercel.app/r/apnaa-thhikaanaa");
+      buildRestaurantQrUrl("https://motiveqr.in/", "apnaa-thhikaanaa"),
+    ).toBe("https://motiveqr.in/r/apnaa-thhikaanaa");
     expect(
       buildRestaurantQrUrl("http://localhost:3000", "/restaurant-b"),
     ).toBe("http://localhost:3000/r/restaurant-b");
+    expect(
+      buildRestaurantQrUrl("https://motiveqr.in", "apnaa-thhikaanaa", "counter"),
+    ).toBe("https://motiveqr.in/r/apnaa-thhikaanaa?src=counter");
+    expect(
+      buildRestaurantQrUrl("https://motiveqr.in", "apnaa-thhikaanaa", "receipt"),
+    ).toBe("https://motiveqr.in/r/apnaa-thhikaanaa?src=receipt");
+
+    expect(normalizeQrSource("Counter")).toBe("counter");
+    expect(normalizeQrSource("table")).toBe("table");
+    expect(normalizeQrSource("receipt")).toBe("receipt");
+    expect(normalizeQrSource("arbitrary-garbage")).toBe("unknown");
+    expect(normalizeQrSource(undefined)).toBe("unknown");
   });
 
   it("generates PNG data URLs and SVG markup for dynamic restaurant URLs", async () => {

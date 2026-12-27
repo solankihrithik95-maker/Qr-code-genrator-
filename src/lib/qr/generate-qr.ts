@@ -1,9 +1,15 @@
 import QRCode from "qrcode";
+import type { QrPlacementSource } from "@/types/domain";
 
-export function buildRestaurantQrUrl(baseUrl: string, slug: string): string {
+export function buildRestaurantQrUrl(
+  baseUrl: string,
+  slug: string,
+  source?: Exclude<QrPlacementSource, "unknown">,
+): string {
   const cleanBase = baseUrl.trim().replace(/\/+$/, "");
   const cleanSlug = slug.trim().replace(/^\/+/, "");
-  return `${cleanBase}/r/${cleanSlug}`;
+  const basePath = `${cleanBase}/r/${cleanSlug}`;
+  return source ? `${basePath}?src=${encodeURIComponent(source)}` : basePath;
 }
 
 export async function generateQrDataUrl(

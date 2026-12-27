@@ -2,9 +2,12 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { getServerEnvStatus } from "@/lib/env";
 import { getPublicRestaurantBySlug } from "@/lib/queries/public-restaurant";
+import { normalizeQrSource } from "@/types/domain";
 import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
 import { CustomerReviewFlow } from "@/components/customer/CustomerReviewFlow";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
 
 export async function generateMetadata({
   params,
@@ -14,6 +17,13 @@ export async function generateMetadata({
   const { slug } = await params;
   const result = await getPublicRestaurantBySlug(slug);
 
+  if (result.paused) {
+    return {
+      title: "QR Page Paused",
+      description: "This restaurant QR page is temporarily paused.",
+    };
+  }
+
   if (!result.data) {
     return {
       title: "Share Your Dining Review",
@@ -22,20 +32,28 @@ export async function generateMetadata({
   }
 
   return {
-    title: `${result.data.restaurant.name} — Share Your Review`,
+    title: `${result.data.restaurant.name} — Menu & Honest Review`,
     description:
       result.data.restaurant.description ||
-      `Select the dishes you ordered at ${result.data.restaurant.name} and share your Google review.`,
+      `Browse dishes at ${result.data.restaurant.name} or share your honest Google review.`,
   };
 }
 
 async function RestaurantQrContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ src?: string | string[] }>;
 }) {
   await connection();
   const { slug } = await params;
+  const resolvedSearch = await searchParams;
+  const rawSrc = Array.isArray(resolvedSearch.src)
+    ? resolvedSearch.src[0]
+    : resolvedSearch.src;
+  const qrSource = normalizeQrSource(rawSrc);
+
   const result = await getPublicRestaurantBySlug(slug);
 
   if (!result.configured) {
@@ -46,22 +64,48 @@ async function RestaurantQrContent({
     );
   }
 
+  if (result.paused) {
+    return (
+      <div className="min-h-screen bg-canvas px-4 py-16 flex items-center justify-center">
+        <Card className="w-full max-w-md border-border-strong">
+          <CardHeader>
+            <CardTitle>QR Page Temporarily Paused</CardTitle>
+            <CardDescription>
+              The restaurant has temporarily paused this QR menu and review page.
+              No action is needed from you.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-xs text-ink-muted">
+            Restaurant owner? Sign in to your dashboard Settings to resume
+            without changing your printed QR link.
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   if (!result.data) {
     notFound();
   }
+
+  const { publicGeminiEnabled } = getServerEnvStatus();
 
   return (
     <CustomerReviewFlow
       data={result.data}
       initialSeed={result.initialSeed ?? 0}
+      qrSource={qrSource}
+      publicAiEnabled={publicGeminiEnabled}
     />
   );
 }
 
 export default function RestaurantQrPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ src?: string | string[] }>;
 }) {
   return (
     <Suspense
@@ -87,7 +131,7 @@ export default function RestaurantQrPage({
         </div>
       }
     >
-      <RestaurantQrContent params={params} />
+      <RestaurantQrContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

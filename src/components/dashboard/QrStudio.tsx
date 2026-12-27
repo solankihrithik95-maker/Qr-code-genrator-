@@ -12,7 +12,8 @@ import {
 import { AGENCY_NAME } from "@/lib/brand";
 import { buildRestaurantQrUrl, generateQrDataUrl } from "@/lib/qr/generate-qr";
 import { copyTextToClipboard } from "@/lib/utils/clipboard";
-import type { Restaurant } from "@/types/domain";
+import { cn } from "@/lib/utils/cn";
+import type { QrPlacementSource, Restaurant } from "@/types/domain";
 import {
   Badge,
   Button,
@@ -25,6 +26,19 @@ import {
   StatusBanner,
 } from "@/components/ui";
 
+type PlacementChoice = "legacy" | Exclude<QrPlacementSource, "unknown">;
+
+const PLACEMENT_OPTIONS: Array<{
+  id: PlacementChoice;
+  label: string;
+  hint: string;
+}> = [
+  { id: "counter", label: "Counter Standee", hint: "Billing counter (?src=counter)" },
+  { id: "table", label: "Table Standee", hint: "Dining tables (?src=table)" },
+  { id: "receipt", label: "Bill / Receipt", hint: "Takeaway/bill slip (?src=receipt)" },
+  { id: "legacy", label: "Default / Legacy", hint: "Clean path without ?src=" },
+];
+
 export function QrStudio({
   restaurant,
   initialBaseUrl,
@@ -35,13 +49,19 @@ export function QrStudio({
   initialQrDataUrl: string;
 }) {
   const [baseUrl, setBaseUrl] = useState(initialBaseUrl);
+  const [placement, setPlacement] = useState<PlacementChoice>("counter");
   const [qrDataUrl, setQrDataUrl] = useState(initialQrDataUrl);
   const [copiedLink, setCopiedLink] = useState(false);
   const [downloadingStandee, setDownloadingStandee] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const targetUrl = buildRestaurantQrUrl(baseUrl, restaurant.slug);
-  const isLocalhost = targetUrl.includes("localhost") || targetUrl.includes("127.0.0.1");
+  const targetUrl = buildRestaurantQrUrl(
+    baseUrl,
+    restaurant.slug,
+    placement === "legacy" ? undefined : placement,
+  );
+  const isLocalhost =
+    targetUrl.includes("localhost") || targetUrl.includes("127.0.0.1");
 
   useEffect(() => {
     let active = true;
@@ -74,7 +94,8 @@ export function QrStudio({
   function handleDownloadRawPng() {
     const link = document.createElement("a");
     link.href = qrDataUrl;
-    link.download = `${restaurant.slug}-qr.png`;
+    const suffix = placement === "legacy" ? "" : `-${placement}`;
+    link.download = `${restaurant.slug}${suffix}-qr.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -89,11 +110,9 @@ export function QrStudio({
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      // Background
       ctx.fillStyle = "#FAF7F2";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Outer white card
       ctx.fillStyle = "#FFFFFF";
       ctx.strokeStyle = "#E5DDD0";
       ctx.lineWidth = 4;
@@ -102,19 +121,24 @@ export function QrStudio({
       ctx.fill();
       ctx.stroke();
 
-      // Top terracotta accent bar
       ctx.fillStyle = "#C84B1E";
       ctx.beginPath();
       ctx.roundRect(48, 48, 804, 24, [40, 40, 0, 0]);
       ctx.fill();
 
-      // Header tag
       ctx.fillStyle = "#C84B1E";
       ctx.font = "600 26px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("QUICK TABLE REVIEW", 450, 145);
+      ctx.fillText(
+        placement === "counter"
+          ? "BILLING COUNTER QR"
+          : placement === "receipt"
+            ? "TAKEAWAY & BILL QR"
+            : "MENU & REVIEW QR",
+        450,
+        145,
+      );
 
-      // Draw QR image
       const qrImg = new Image();
       qrImg.crossOrigin = "anonymous";
       await new Promise<void>((resolve, reject) => {
@@ -137,22 +161,25 @@ export function QrStudio({
 
       ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
 
-      // Restaurant name below QR
       ctx.fillStyle = "#1F1916";
       ctx.font = "700 48px system-ui, -apple-system, sans-serif";
       ctx.fillText(restaurant.name, 450, 880, 740);
 
-      // Instruction line
       ctx.fillStyle = "#5C514A";
-      ctx.font = "500 32px system-ui, -apple-system, sans-serif";
-      ctx.fillText("Scan to share your experience", 450, 945, 740);
+      ctx.font = "500 30px system-ui, -apple-system, sans-serif";
+      ctx.fillText("Scan to view menu or review honestly", 450, 945, 740);
 
-      // Footer path pill
       ctx.fillStyle = "#8C7F75";
       ctx.font = "500 22px monospace";
-      ctx.fillText(`/r/${restaurant.slug}`, 450, 1045, 740);
+      ctx.fillText(
+        placement === "legacy"
+          ? `/r/${restaurant.slug}`
+          : `/r/${restaurant.slug}?src=${placement}`,
+        450,
+        1045,
+        740,
+      );
 
-      // Subtle agency credit
       ctx.fillStyle = "#A3968C";
       ctx.font = "500 20px system-ui, -apple-system, sans-serif";
       ctx.fillText(`Powered by ${AGENCY_NAME}`, 450, 1095, 740);
@@ -160,7 +187,8 @@ export function QrStudio({
       const standeeDataUrl = canvas.toDataURL("image/png");
       const link = document.createElement("a");
       link.href = standeeDataUrl;
-      link.download = `${restaurant.slug}-standee-qr.png`;
+      const suffix = placement === "legacy" ? "" : `-${placement}`;
+      link.download = `${restaurant.slug}${suffix}-standee-qr.png`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -183,9 +211,8 @@ export function QrStudio({
 
         {isLocalhost && (
           <StatusBanner tone="warning" title="Localhost URL Detected">
-            Phones cannot reach <code>localhost</code> over mobile data. Deploy
-            to Vercel (or enter your public domain below) before printing final
-            table QR standees.
+            Phones cannot reach <code>localhost</code> over mobile data. Use{" "}
+            <code>https://motiveqr.in</code> before printing acrylic standees.
           </StatusBanner>
         )}
 
@@ -193,20 +220,45 @@ export function QrStudio({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <QrCode className="h-5 w-5 text-brand" />
-              Restaurant QR Destination
+              Restaurant QR Destination &amp; Placement
             </CardTitle>
             <CardDescription>
-              Every QR code encodes your unique slug path so diners go straight
-              to <strong>{restaurant.name}</strong>&apos;s menu.
+              Generate placement-specific links to compare whether counter,
+              table, or receipt QRs perform best. Previously printed{" "}
+              <code>/r/{restaurant.slug}</code> QRs always stay working.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                QR Placement Tag
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {PLACEMENT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPlacement(opt.id)}
+                    className={cn(
+                      "rounded-xl border p-2.5 text-left transition-colors cursor-pointer",
+                      placement === opt.id
+                        ? "border-brand bg-brand-soft text-brand"
+                        : "border-border-strong bg-surface text-ink hover:bg-surface-muted",
+                    )}
+                  >
+                    <p className="text-xs font-semibold">{opt.label}</p>
+                    <p className="text-[11px] opacity-80">{opt.hint}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <Input
               label="Base App Domain"
               type="url"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
-              hint="Automatically uses your live Vercel URL once deployed."
+              hint="Uses your configured canonical domain (e.g. https://motiveqr.in)."
             />
 
             <div className="rounded-xl border border-border-subtle bg-canvas p-3.5 space-y-2">
@@ -214,7 +266,11 @@ export function QrStudio({
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                   Encoded QR Link
                 </span>
-                <Badge variant="brand">/r/{restaurant.slug}</Badge>
+                <Badge variant="brand">
+                  {placement === "legacy"
+                    ? `/r/${restaurant.slug}`
+                    : `?src=${placement}`}
+                </Badge>
               </div>
               <p className="break-all font-mono text-xs text-ink">
                 {targetUrl}
@@ -238,7 +294,11 @@ export function QrStudio({
                   )}
                 </button>
                 <a
-                  href={`/r/${restaurant.slug}`}
+                  href={
+                    placement === "legacy"
+                      ? `/r/${restaurant.slug}`
+                      : `/r/${restaurant.slug}?src=${placement}`
+                  }
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-ink"
@@ -253,10 +313,10 @@ export function QrStudio({
 
         <Card>
           <CardHeader>
-            <CardTitle>Download & Print Assets</CardTitle>
+            <CardTitle>Download &amp; Print Assets</CardTitle>
             <CardDescription>
-              Download a clean high-resolution QR image, a ready-to-print
-              standee PNG, or print directly from your browser.
+              Download a high-resolution QR image, a ready-to-print standee PNG,
+              or print directly from your browser.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -327,10 +387,12 @@ export function QrStudio({
               {restaurant.name}
             </h2>
             <p className="mt-1.5 text-sm font-medium text-ink-muted">
-              Scan to share your experience
+              Scan to view menu or review honestly
             </p>
             <p className="mt-4 rounded-full bg-canvas px-3 py-1 font-mono text-[11px] text-ink-subtle">
-              /r/{restaurant.slug}
+              {placement === "legacy"
+                ? `/r/${restaurant.slug}`
+                : `/r/${restaurant.slug}?src=${placement}`}
             </p>
             <p className="mt-2 text-[10px] font-medium tracking-wide text-ink-subtle">
               Powered by {AGENCY_NAME}

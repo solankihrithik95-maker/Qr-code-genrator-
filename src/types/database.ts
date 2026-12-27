@@ -2,6 +2,8 @@ import type {
   AdminRole,
   GenerationSource,
   QrEventType,
+  QrFlowMode,
+  QrPlacementSource,
   ReviewLanguage,
   ReviewStyle,
   SelectedMenuItemSnapshot,
@@ -27,6 +29,9 @@ export type Database = {
           description: string | null;
           google_review_url: string;
           default_language: ReviewLanguage;
+          public_enabled?: boolean;
+          paused_at?: string | null;
+          paused_by?: string | null;
           created_at: string;
         };
         Insert: {
@@ -37,6 +42,9 @@ export type Database = {
           description?: string | null;
           google_review_url: string;
           default_language?: ReviewLanguage;
+          public_enabled?: boolean;
+          paused_at?: string | null;
+          paused_by?: string | null;
           created_at?: string;
         };
         Update: {
@@ -47,6 +55,9 @@ export type Database = {
           description?: string | null;
           google_review_url?: string;
           default_language?: ReviewLanguage;
+          public_enabled?: boolean;
+          paused_at?: string | null;
+          paused_by?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -57,6 +68,7 @@ export type Database = {
           user_id: string;
           restaurant_id: string;
           role: AdminRole;
+          is_active?: boolean;
           created_at: string;
         };
         Insert: {
@@ -64,6 +76,7 @@ export type Database = {
           user_id: string;
           restaurant_id: string;
           role?: AdminRole;
+          is_active?: boolean;
           created_at?: string;
         };
         Update: {
@@ -71,6 +84,7 @@ export type Database = {
           user_id?: string;
           restaurant_id?: string;
           role?: AdminRole;
+          is_active?: boolean;
           created_at?: string;
         };
         Relationships: [
@@ -242,18 +256,27 @@ export type Database = {
           id: string;
           restaurant_id: string;
           event_type: QrEventType;
+          source?: QrPlacementSource;
+          flow_mode?: QrFlowMode | null;
+          client_event_id?: string | null;
           created_at: string;
         };
         Insert: {
           id?: string;
           restaurant_id: string;
           event_type: QrEventType;
+          source?: QrPlacementSource;
+          flow_mode?: QrFlowMode | null;
+          client_event_id?: string | null;
           created_at?: string;
         };
         Update: {
           id?: string;
           restaurant_id?: string;
           event_type?: QrEventType;
+          source?: QrPlacementSource;
+          flow_mode?: QrFlowMode | null;
+          client_event_id?: string | null;
           created_at?: string;
         };
         Relationships: [
@@ -272,6 +295,25 @@ export type Database = {
       current_user_restaurant_id: {
         Args: Record<string, never>;
         Returns: string | null;
+      };
+      current_user_role: {
+        Args: Record<string, never>;
+        Returns: string | null;
+      };
+      consume_rate_limit: {
+        Args: {
+          p_bucket_key: string;
+          p_window_seconds: number;
+          p_max_hits: number;
+        };
+        Returns: Array<{ allowed: boolean; current_count: number }>;
+      };
+      get_restaurant_analytics_summary: {
+        Args: {
+          p_start?: string | null;
+          p_end?: string | null;
+        };
+        Returns: Json;
       };
       create_restaurant_for_current_user: {
         Args: {

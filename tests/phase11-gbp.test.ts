@@ -10,6 +10,7 @@ import {
 import {
   POST_CTAS,
   POST_TOPICS,
+  REPLY_TONE_LABELS,
   gbpPostGenerateSchema,
   gbpPostPatchSchema,
   gbpReplyRequestSchema,
@@ -50,6 +51,20 @@ describe("Phase 11: GBP Reply Studio, Post Scheduler & OAuth Legal Pages", () =>
         status: "published",
       }).success,
     ).toBe(true);
+
+    // Rejects invalid dates and avoids ranking claims in tone copy
+    expect(
+      gbpPostGenerateSchema.safeParse({
+        topicType: "STANDARD",
+        scheduledFor: "not-a-real-date",
+      }).success,
+    ).toBe(false);
+    const validDatedPost = gbpPostGenerateSchema.parse({
+      topicType: "STANDARD",
+      scheduledFor: "2026-12-28T18:30",
+    });
+    expect(validDatedPost.scheduledFor).toMatch(/^2026-12-28/);
+    expect(REPLY_TONE_LABELS.seo.label).toBe("Dish & Locality Context");
   });
 
   it("generates distinct recovery and SEO replies safely without Gemini key", async () => {

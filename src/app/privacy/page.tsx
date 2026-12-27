@@ -12,7 +12,7 @@ import {
 export const metadata: Metadata = {
   title: `Privacy Policy — ${PRODUCT_NAME} by ${AGENCY_NAME}`,
   description:
-    "How Motive Review QR handles restaurant admin data, anonymous customer QR interactions, and Google Business Profile API permissions.",
+    "How Motive Review QR handles restaurant admin data, minimal QR scan/click telemetry, local-only optional text formatting, and future Google Business Profile OAuth permissions.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -28,7 +28,7 @@ export default function PrivacyPolicyPage() {
             Back to {PRODUCT_NAME}
           </Link>
           <span className="text-xs font-medium text-ink-muted">
-            Last updated: December 2026
+            Last updated: December 27, 2026
           </span>
         </div>
       </header>
@@ -38,7 +38,7 @@ export default function PrivacyPolicyPage() {
           <div className="space-y-2 border-b border-border-subtle pb-6">
             <div className="inline-flex items-center gap-2 text-emerald-700 text-xs font-semibold uppercase tracking-wider">
               <ShieldCheck className="h-4 w-4" />
-              Privacy & Data Protection
+              Privacy &amp; Data Protection
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-ink">
               Privacy Policy
@@ -53,21 +53,33 @@ export default function PrivacyPolicyPage() {
               >
                 {AGENCY_WEBSITE_URL}
               </a>
-              ). This policy explains what data we collect, how it is used, and
-              how Google Business Profile API permissions are handled.
+              ). This policy explains honestly what data is processed during
+              the pilot, how it is minimized, and how deletion or support
+              requests work.
             </p>
           </div>
 
           <section className="space-y-2.5 text-sm leading-relaxed text-ink">
             <h2 className="text-lg font-bold text-ink">
-              1. Customer QR Experience (Zero Personal Data)
+              1. Customer QR Flow &amp; Minimal Event Telemetry
             </h2>
             <p className="text-ink-muted">
               Diners scanning a restaurant QR code (<code>/r/[slug]</code>) do
-              not register or provide a name, email address, or phone number.
-              We log only anonymous operational events (QR opens, selected dish
-              names, chosen language, copy button taps, and outbound Google
-              link taps) for restaurant owner analytics.
+              not register or provide a name, email address, or phone number. We
+              log operational counts such as page opens, QR placement tags (
+              <code>counter</code>, <code>table</code>, <code>receipt</code>, or{" "}
+              <code>unknown</code>), selected menu item names, language choices,
+              copy button taps, and outbound clicks to Google. When abuse
+              protection is active, request IP addresses are processed only as a
+              daily salted one-way cryptographic hash and never stored as raw
+              IPs.
+            </p>
+            <p className="text-ink-muted">
+              Any optional experience note typed by a diner is formatted{" "}
+              <strong>locally in the browser</strong> for copy-and-paste to
+              Google. Free-text guest drafts are <strong>not persisted</strong>{" "}
+              into analytics event payloads; please avoid entering phone
+              numbers, full names, or sensitive personal information.
             </p>
           </section>
 
@@ -76,58 +88,63 @@ export default function PrivacyPolicyPage() {
               2. Business Owner Account Information
             </h2>
             <p className="text-ink-muted">
-              When a restaurant or local business creates an admin account, we
-              store authentication details (email via Supabase Auth), business
-              name, slug, logo, description, menu/service items, and the
-              business&apos;s official Google review link. Row Level Security
-              (RLS) isolates each business account so owners only access their
-              own outlet&apos;s data.
+              When an authorized business owner creates an admin account, we
+              store login credentials via Supabase Auth along with business name,
+              slug, public logo/food photos, menu items, and official Google
+              review URL. Row Level Security (RLS) restricts dashboard reads and
+              updates to active, authorized members of that outlet.
             </p>
           </section>
 
           <section className="space-y-2.5 text-sm leading-relaxed text-ink">
             <h2 className="text-lg font-bold text-ink">
-              3. Google Business Profile API Data & Limited Use
+              3. Google Business Profile Draft Tools &amp; Future OAuth Scope
             </h2>
             <p className="text-ink-muted">
-              When an authorized business owner connects their Google Business
-              Profile using OAuth scope{" "}
-              <code>https://www.googleapis.com/auth/business.manage</code>,{" "}
-              {PRODUCT_NAME} accesses location details, incoming Google reviews,
-              owner replies, scheduled Google Business posts, business photos,
-              and Search/Maps performance metrics strictly to display and manage
-              those features inside the business owner&apos;s dashboard.
+              The current GBP Studio helps owners draft replies and schedule-ready
+              post checklists for manual copy-and-paste. Direct OAuth automatic
+              sync (scope <code>https://www.googleapis.com/auth/business.manage</code>
+              ) is not yet active and remains subject to Google API approval and
+              explicit owner authorization.
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-ink-muted">
               <li>
-                We <strong>never sell, rent, or share</strong> Google Business
-                Profile data with third-party data brokers or advertisers.
+                We <strong>never sell, rent, or share</strong> restaurant
+                records or future connected Google Business Profile data with
+                data brokers or advertisers.
               </li>
               <li>
-                We <strong>do not use</strong> connected Google Business Profile
-                data to train generalized AI models.
-              </li>
-              <li>
-                Business owners can revoke access or disconnect their profile at
-                any time, upon which stored OAuth tokens are permanently deleted.
+                Once OAuth integration is enabled for an approved account, owners
+                may revoke access at any time to permanently remove stored OAuth
+                tokens.
               </li>
             </ul>
           </section>
 
           <section className="space-y-2.5 text-sm leading-relaxed text-ink">
             <h2 className="text-lg font-bold text-ink">
-              4. AI Draft & Reply Generation
+              4. Optional Third-Party AI Status &amp; Data Retention
             </h2>
             <p className="text-ink-muted">
-              When drafting review assistance text, AI replies, or Google post
-              suggestions, only the business name, selected items/dishes, and
-              explicit user-entered text are sent to our server-side Gemini API
-              integration.
+              By default, optional third-party generative AI processing (Google
+              Gemini) is <strong>disabled</strong> on both public QR diner flows
+              and owner GBP draft routes, so customer notes and pasted reviews
+              remain local to our server/browser templates. Should AI
+              enhancement ever be enabled for eligible accounts under approved
+              commercial terms, this policy will be updated accordingly.
+            </p>
+            <p className="text-ink-muted">
+              Restaurant menu/analytics records are retained while the outlet
+              subscription or pilot remains active, and are exported or
+              permanently erased within 30 days of a verified owner deletion
+              request.
             </p>
           </section>
 
           <section className="space-y-2.5 text-sm leading-relaxed text-ink">
-            <h2 className="text-lg font-bold text-ink">5. Contact & Deletion Requests</h2>
+            <h2 className="text-lg font-bold text-ink">
+              5. Contact, Data Export &amp; Deletion Requests
+            </h2>
             <p className="text-ink-muted">
               To request account deletion, data export, or support regarding
               this Privacy Policy, contact {AGENCY_NAME} via WhatsApp at{" "}

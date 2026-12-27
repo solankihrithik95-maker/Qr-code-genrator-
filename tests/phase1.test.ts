@@ -126,11 +126,15 @@ describe("Phase 1: Zod Domain Schemas", () => {
     const ev = qrEventRequestSchema.parse({
       restaurantSlug: "apnaa-thhikaanaa",
       eventType: "review_copied",
+      source: "counter",
+      flowMode: "assisted",
+      clientEventId: "00000000-0000-4000-8000-000000000011",
       sessionId: "00000000-0000-4000-8000-000000000010",
       language: "hinglish",
-      draftText: "Treat Adda mein Pizza Momo try kiya — khana kaafi tasty tha.",
     });
     expect(ev.eventType).toBe("review_copied");
+    expect(ev.source).toBe("counter");
+    expect(ev.flowMode).toBe("assisted");
     expect(ev.language).toBe("hinglish");
   });
 });

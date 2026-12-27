@@ -1,26 +1,30 @@
 import { NextResponse } from "next/server";
+import { generateFallbackDraft } from "@/lib/ai/fallback-generator";
 import { generateReviewDraft } from "@/lib/ai/gemini";
+import { isPublicGeminiEnabled } from "@/lib/env";
 import {
   getFixtureRestaurantBySlug,
   isFixtureModeEnabled,
 } from "@/lib/fixtures/demo-restaurant";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+import { getClientIpHash, readBoundedJsonBody } from "@/lib/security/request";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { generateReviewRequestSchema } from "@/lib/validators/review";
 import type { SelectedMenuItemSnapshot } from "@/types/domain";
 
+const MINIMIZED_DRAFT_MARKER = "[minimized-ephemeral-draft]";
+
 export async function POST(request: Request) {
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
+  const bodyResult = await readBoundedJsonBody(request, 16_384);
+  if (!bodyResult.ok) {
     return NextResponse.json(
-      { ok: false, error: "Invalid JSON request body." },
-      { status: 400 },
+      { ok: false, error: bodyResult.error },
+      { status: bodyResult.status },
     );
   }
 
-  const parsed = generateReviewRequestSchema.safeParse(rawBody);
+  const parsed = generateReviewRequestSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       {
@@ -84,34 +88,72 @@ export async function POST(request: Request) {
     });
   }
 
+  // Require trusted server writer (never fall back to anonymous DB writes)
+  const writer = createAdminSupabaseClient();
   const publicSupabase = createPublicSupabaseClient();
-  if (!publicSupabase) {
+  if (!writer || !publicSupabase) {
     return NextResponse.json(
-      { ok: false, error: "Database service is not configured." },
+      { ok: false, error: "Service writer is unavailable." },
       { status: 503 },
     );
   }
 
-  const { data: restaurant, error: restaurantError } = await publicSupabase
+  const ipHash = getClientIpHash(request);
+  const [ipLimit, slugLimit] = await Promise.all([
+    checkRateLimit({
+      bucketKey: `revgen:ip:${ipHash}`,
+      windowSeconds: 60,
+      maxHits: 12,
+      adminSupabase: writer,
+    }),
+    checkRateLimit({
+      bucketKey: `revgen:slug:${slug}`,
+      windowSeconds: 600,
+      maxHits: 60,
+      adminSupabase: writer,
+    }),
+  ]);
+
+  if (!ipLimit.allowed || !slugLimit.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Rate limit exceeded. Please edit your instant draft or open Google directly.",
+      },
+      { status: 429 },
+    );
+  }
+
+  // Select '*' safely supports pre-007 schemas while enforcing pause once 007 lands
+  const { data: restaurantRow, error: restaurantError } = await writer
     .from("restaurants")
-    .select("id, name, slug")
+    .select("*")
     .eq("slug", slug)
     .maybeSingle();
 
-  if (restaurantError || !restaurant) {
+  if (restaurantError || !restaurantRow) {
     return NextResponse.json(
       { ok: false, error: "Restaurant not found." },
       { status: 404 },
     );
   }
 
-  // Server-authoritative dish lookup: only allow active menu items owned by this restaurant
+  if (
+    "public_enabled" in restaurantRow &&
+    restaurantRow.public_enabled === false
+  ) {
+    return NextResponse.json(
+      { ok: false, error: "This restaurant QR flow is currently paused." },
+      { status: 403 },
+    );
+  }
+
   let verifiedItems: SelectedMenuItemSnapshot[] = [];
   if (parsed.data.selectedItemIds.length > 0) {
     const { data: menuRows } = await publicSupabase
       .from("menu_items")
       .select("id, name")
-      .eq("restaurant_id", restaurant.id)
+      .eq("restaurant_id", restaurantRow.id)
       .eq("is_active", true)
       .in("id", parsed.data.selectedItemIds);
 
@@ -126,14 +168,36 @@ export async function POST(request: Request) {
     }
   }
 
-  const { draftText, generationSource } = await generateReviewDraft({
-    restaurantName: restaurant.name,
+  // Optional shared daily Gemini quota budget across all tenants
+  let aiBlockedByDailyBudget = false;
+  if (isPublicGeminiEnabled()) {
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const dailyBudget = await checkRateLimit({
+      bucketKey: `gemini:daily:${dayKey}`,
+      windowSeconds: 86_400,
+      maxHits: 200,
+      adminSupabase: writer,
+    });
+    if (!dailyBudget.allowed) {
+      aiBlockedByDailyBudget = true;
+    }
+  }
+
+  const draftInput = {
+    restaurantName: restaurantRow.name,
     dishNames: verifiedItems.map((item) => item.name),
     language: parsed.data.language,
     style: parsed.data.style,
     highlightIds: parsed.data.highlightIds,
     experienceNote: parsed.data.experienceNote,
-  });
+  };
+
+  const { draftText, generationSource } = aiBlockedByDailyBudget
+    ? {
+        draftText: generateFallbackDraft(draftInput),
+        generationSource: "fallback" as const,
+      }
+    : await generateReviewDraft(draftInput);
 
   if (!draftText) {
     return NextResponse.json(
@@ -145,22 +209,22 @@ export async function POST(request: Request) {
     );
   }
 
-  // Persist session & draft cleanly without requiring anon SELECT privileges
-  const writer = createAdminSupabaseClient() ?? publicSupabase;
+  // Record minimal metadata (dishes, language, style, source) WITHOUT storing
+  // raw guest free-text notes in review_drafts.draft_text.
   const sessionId = crypto.randomUUID();
 
   const { error: sessionErr } = await writer.from("review_sessions").insert({
     id: sessionId,
-    restaurant_id: restaurant.id,
+    restaurant_id: restaurantRow.id,
     selected_items: verifiedItems,
     language: parsed.data.language,
   });
 
   if (!sessionErr) {
     await writer.from("review_drafts").insert({
-      restaurant_id: restaurant.id,
+      restaurant_id: restaurantRow.id,
       session_id: sessionId,
-      draft_text: draftText,
+      draft_text: MINIMIZED_DRAFT_MARKER,
       style: parsed.data.style,
       generation_source: generationSource,
     });

@@ -29,9 +29,11 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 GEMINI_API_KEY=your-gemini-api-key
 GEMINI_MODEL=gemini-3.5-flash-lite
+ENABLE_PUBLIC_GEMINI_AI=false
+ENABLE_OWNER_GBP_GEMINI_AI=false
 ```
 
-> **Security Rules**: Never commit `.env.local` and never prefix `SUPABASE_SERVICE_ROLE_KEY` or `GEMINI_API_KEY` with `NEXT_PUBLIC_`.
+> **Security Rules**: Never commit `.env.local` and never prefix `SUPABASE_SERVICE_ROLE_KEY` or `GEMINI_API_KEY` with `NEXT_PUBLIC_`. Keep `ENABLE_PUBLIC_GEMINI_AI=false` and `ENABLE_OWNER_GBP_GEMINI_AI=false` unless Google API under-18 / data-processing terms are explicitly resolved.
 
 ## Supabase Setup
 
@@ -40,7 +42,9 @@ GEMINI_MODEL=gemini-3.5-flash-lite
    - `supabase/migrations/002_rls_policies.sql`
    - `supabase/migrations/003_storage_bucket.sql`
    - `supabase/migrations/004_table_grants.sql`
-   - *(Optional)* `supabase/seed_apnaa_thhikaanaa.sql` for `/r/apnaa-thhikaanaa`
+   - `supabase/migrations/006_p0_security_hardening.sql` *(P0 tenant lock, role enforcement, no anon writes, server rate limit RPC)*
+   - `supabase/migrations/007_p1_placement_and_pause.sql` *(P1 `?src=` attribution, outlet pause/resume, bounded monthly SQL summary)*
+   - *(Optional later)* `supabase/migrations/005_gbp_studio.sql` only when enabling persisted GBP reply/post history
 2. In Supabase **Authentication → URL Configuration**, add your local and production callback URLs to **Redirect URLs**:
    - `http://localhost:3000/auth/callback`
    - `https://your-vercel-domain.vercel.app/auth/callback`

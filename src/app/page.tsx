@@ -38,9 +38,9 @@ const WHATSAPP_GROWTH_URL = buildWhatsAppUrl(
 const CUSTOMER_STEPS = [
   {
     step: "01",
-    title: "Scan Table or Counter QR",
+    title: "Two Clear Choices on Scan",
     description:
-      "Diners see your digital menu immediately—with a 1-tap Write on Google shortcut at the top.",
+      "Diners can open Google Reviews directly in 1 tap or browse the digital menu first.",
     icon: QrCode,
   },
   {
@@ -52,9 +52,9 @@ const CUSTOMER_STEPS = [
   },
   {
     step: "03",
-    title: "1-Tap Highlights = Instant Draft",
+    title: "Optional Guided Wording",
     description:
-      "Tap quick experience chips in English, Hindi, or Hinglish—the draft generates in 0 seconds, with optional AI polish.",
+      "Diners who want help write a brief note or tap quick tags in English, Hindi, or Hinglish—nothing is saved as free text.",
     icon: MessageSquareText,
   },
   {

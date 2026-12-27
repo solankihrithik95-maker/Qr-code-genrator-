@@ -13,6 +13,7 @@ export async function getPublicRestaurantBySlug(
   rawSlug: string,
 ): Promise<{
   configured: boolean;
+  paused?: boolean;
   data: PublicRestaurantData | null;
   initialSeed?: number;
 }> {
@@ -35,16 +36,19 @@ export async function getPublicRestaurantBySlug(
     return { configured: true, data: null };
   }
 
+  // Selecting '*' supports both pre-007 schemas and post-007 public_enabled pause
   const { data: restaurant, error: restaurantError } = await supabase
     .from("restaurants")
-    .select(
-      "id, name, slug, logo_url, description, google_review_url, default_language",
-    )
+    .select("*")
     .eq("slug", normalizedSlug)
     .maybeSingle();
 
   if (restaurantError || !restaurant) {
     return { configured: true, data: null };
+  }
+
+  if ("public_enabled" in restaurant && restaurant.public_enabled === false) {
+    return { configured: true, paused: true, data: null };
   }
 
   const [categoriesRes, itemsRes] = await Promise.all([
@@ -69,7 +73,15 @@ export async function getPublicRestaurantBySlug(
     configured: true,
     initialSeed,
     data: {
-      restaurant,
+      restaurant: {
+        id: restaurant.id,
+        name: restaurant.name,
+        slug: restaurant.slug,
+        logo_url: restaurant.logo_url,
+        description: restaurant.description,
+        google_review_url: restaurant.google_review_url,
+        default_language: restaurant.default_language,
+      },
       categories: (categoriesRes.data ?? []) as MenuCategory[],
       items: (itemsRes.data ?? []) as MenuItem[],
     },

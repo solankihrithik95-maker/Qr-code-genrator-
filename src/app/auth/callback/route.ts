@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
+import { sanitizeNextPath } from "@/lib/security/redirect";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { restaurantProfileSchema } from "@/lib/validators/restaurant";
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
-  const next = requestUrl.searchParams.get("next");
-  const safeNext = next && next.startsWith("/") ? next : "/dashboard";
+  const safeNext = sanitizeNextPath(requestUrl.searchParams.get("next"));
 
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
@@ -57,5 +57,10 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(new URL(safeNext, requestUrl.origin));
+  const destination = new URL(safeNext, requestUrl.origin);
+  if (destination.origin !== requestUrl.origin) {
+    return NextResponse.redirect(new URL("/dashboard", requestUrl.origin));
+  }
+
+  return NextResponse.redirect(destination);
 }

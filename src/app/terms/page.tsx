@@ -28,7 +28,7 @@ export default function TermsOfServicePage() {
             Back to {PRODUCT_NAME}
           </Link>
           <span className="text-xs font-medium text-ink-muted">
-            Last updated: December 2026
+            Last updated: December 27, 2026
           </span>
         </div>
       </header>
@@ -51,7 +51,7 @@ export default function TermsOfServicePage() {
 
           <section className="space-y-2.5 text-sm leading-relaxed text-ink">
             <h2 className="text-lg font-bold text-ink">
-              1. Honest & Policy-Compliant Review Usage
+              1. Honest &amp; Policy-Compliant Review Usage
             </h2>
             <p className="text-ink-muted">
               Businesses using {PRODUCT_NAME} agree to provide equal access to
@@ -64,12 +64,14 @@ export default function TermsOfServicePage() {
 
           <section className="space-y-2.5 text-sm leading-relaxed text-ink">
             <h2 className="text-lg font-bold text-ink">
-              2. Business Content & Google Business Profile Replies
+              2. Business Content, Draft Planners &amp; Account Ownership
             </h2>
             <p className="text-ink-muted">
-              Menu descriptions, photos, scheduled Google posts, and review
-              replies created or published through the admin dashboard remain the
-              responsibility of the authorized business owner or manager.
+              Menu descriptions, uploaded public logos/photos, Google post
+              checklists, and owner reply drafts remain the responsibility of the
+              authorized business owner or manager. Manual post planner entries do
+              not automatically publish to Google Maps; owners review and post
+              their own updates directly in Google Business Profile.
             </p>
           </section>
 
@@ -78,20 +80,23 @@ export default function TermsOfServicePage() {
               3. Metrics Disclaimer
             </h2>
             <p className="text-ink-muted">
-              QR dashboard metrics measure QR opens, draft interactions, copy
-              taps, and outbound Google link clicks unless connected directly to
-              an authorized Google Business Profile Performance integration.
+              QR dashboard analytics count QR page loads, copy taps, and
+              outbound clicks to Google by placement tag inside our app. They do
+              not prove unique individuals or confirm whether a customer
+              submitted or published a review on Google.
             </p>
           </section>
 
           <section className="space-y-2.5 text-sm leading-relaxed text-ink">
             <h2 className="text-lg font-bold text-ink">
-              4. Billing, Support & Cancellation
+              4. Pause, Data Export, Billing &amp; Cancellation
             </h2>
             <p className="text-ink-muted">
-              Monthly software plans may be cancelled before the next billing
-              cycle. One-time physical setup/standee fees cover completed
-              configuration and deliverables. Support is available via WhatsApp
+              Owners can pause or resume their public QR menu link from
+              Restaurant Settings at any time without losing configuration or
+              history. Monthly subscriptions may be cancelled prior to renewal,
+              and written one-time setup scopes govern physical installation or
+              deliverables. Support and data exports are available via WhatsApp
               at{" "}
               <a
                 href={buildWhatsAppUrl("Hi Motive Media, I need support for Motive Review QR.")}

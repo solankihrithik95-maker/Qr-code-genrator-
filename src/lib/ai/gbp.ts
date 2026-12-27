@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { isOwnerGbpGeminiEnabled } from "@/lib/env";
 import type {
   GbpPostCta,
   GbpPostTopic,
@@ -9,12 +10,6 @@ import type { GenerationSource, ReviewLanguage } from "@/types/domain";
 
 const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_TIMEOUT_MS = 5000;
-
-function isUsableApiKey(value: string | undefined): value is string {
-  if (!value) return false;
-  const trimmed = value.trim();
-  return Boolean(trimmed) && !trimmed.startsWith("your-");
-}
 
 function cleanText(raw: string): string {
   return raw
@@ -50,22 +45,21 @@ export function generateFallbackOwnerReply(input: OwnerReplyInput): string {
   }
 
   if (language === "hindi") {
-    const seoLine =
+    const contextLine =
       tone === "seo" && dishHint
         ? ` अगली बार ${dishHint} भी ज़रूर ट्राई करें।`
         : "";
-    return `${restaurantName} आने और इतना अच्छा रिव्यू देने के लिए बहुत धन्यवाद!${seoLine} हम आपका दोबारा स्वागत करने के लिए उत्साहित हैं।`;
+    return `${restaurantName} आने और इतना अच्छा रिव्यू देने के लिए बहुत धन्यवाद!${contextLine} हम आपका दोबारा स्वागत करने के लिए उत्साहित हैं।`;
   }
 
   if (language === "hinglish") {
-    const seoLine =
+    const contextLine =
       tone === "seo" && dishHint
         ? ` Next time ${dishHint} bhi zaroor try kijiyega.`
         : "";
-    return `${restaurantName} visit karne aur itne pyaare review ke liye dil se thank you!${seoLine} Aapka dobara welcome karne ka wait rahega.`;
+    return `${restaurantName} visit karne aur itne pyaare review ke liye dil se thank you!${contextLine} Aapka dobara welcome karne ka wait rahega.`;
   }
 
-  // English
   if (tone === "seo") {
     const contextParts = [
       dishHint ? `our ${dishHint}` : null,
@@ -84,8 +78,15 @@ export function generateFallbackOwnerReply(input: OwnerReplyInput): string {
 export async function generateOwnerReviewReply(
   input: OwnerReplyInput,
 ): Promise<{ replyText: string; generationSource: GenerationSource }> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!isUsableApiKey(apiKey)) {
+  if (!isOwnerGbpGeminiEnabled()) {
+    return {
+      replyText: generateFallbackOwnerReply(input),
+      generationSource: "fallback",
+    };
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
     return {
       replyText: generateFallbackOwnerReply(input),
       generationSource: "fallback",
@@ -116,7 +117,7 @@ export async function generateOwnerReviewReply(
       effectiveTone === "recovery"
         ? "Calm, empathetic service recovery thanking them for honest feedback"
         : effectiveTone === "seo"
-          ? "Warm appreciation that naturally includes the business name and a relevant dish/locality keyword without stuffing"
+          ? "Warm appreciation that naturally includes the business name and dish/area context without stuffing"
           : "Warm, concise appreciation"
     }`,
     `Language: ${
@@ -130,22 +131,21 @@ export async function generateOwnerReviewReply(
     .filter(Boolean)
     .join("\n");
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+
   try {
-    const ai = new GoogleGenAI({ apiKey: apiKey.trim() });
-    const response = await Promise.race([
-      ai.models.generateContent({
-        model,
-        contents: userPrompt,
-        config: {
-          systemInstruction,
-          temperature: 0.65,
-          maxOutputTokens: 220,
-        },
-      }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("Gemini timeout")), GEMINI_TIMEOUT_MS),
-      ),
-    ]);
+    const ai = new GoogleGenAI({ apiKey });
+    const response = await ai.models.generateContent({
+      model,
+      contents: userPrompt,
+      config: {
+        abortSignal: controller.signal,
+        systemInstruction,
+        temperature: 0.65,
+        maxOutputTokens: 220,
+      },
+    });
 
     const cleaned = cleanText(response.text ?? "");
     if (!cleaned) {
@@ -161,6 +161,8 @@ export async function generateOwnerReviewReply(
       replyText: generateFallbackOwnerReply(input),
       generationSource: "fallback",
     };
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
@@ -231,7 +233,7 @@ export function generateFallbackGooglePost(
         : `Freshly Prepared ${dish}`;
   const summary = angle
     ? `Stop by ${input.restaurantName} (${area}) for ${dish}. ${angle}. Available for dine-in and takeaway — tap ${ctaLabel} to reach us.`
-    : `Craving ${dish}? Visit ${input.restaurantName} (${area}) for freshly prepared favourites made to order for dine-in and takeaway.`;
+    : `Craving ${dish}? Visit ${restaurantName(input.restaurantName)} (${area}) for freshly prepared favourites made to order for dine-in and takeaway.`;
 
   return {
     headline: headline.slice(0, 58),
@@ -245,22 +247,34 @@ function restaurantShort(name: string): string {
   return name.trim().slice(0, 28);
 }
 
+function restaurantName(name: string): string {
+  return name.trim();
+}
+
 export async function generateGoogleBusinessPost(
   input: GooglePostInput,
 ): Promise<GeneratedGooglePost> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!isUsableApiKey(apiKey)) {
+  const fallback = generateFallbackGooglePost(input);
+
+  if (!isOwnerGbpGeminiEnabled()) {
     return {
-      ...generateFallbackGooglePost(input),
+      ...fallback,
+      generationSource: "fallback",
+    };
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    return {
+      ...fallback,
       generationSource: "fallback",
     };
   }
 
   const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
-  const fallback = generateFallbackGooglePost(input);
 
   const systemInstruction = [
-    "You write clean, local-SEO Google Business Profile posts for restaurants and local shops.",
+    "You write clean Google Business Profile update drafts for restaurants and local shops.",
     "STRICT OUTPUT FORMAT: Return valid JSON only with keys: headline (max 55 chars), summary (2–3 crisp sentences, 35–65 words, zero hashtags or ALL-CAPS), photoIdea (1 short sentence).",
     "Do not invent discounts or prices not mentioned in the input.",
   ].join("\n");
@@ -285,23 +299,22 @@ export async function generateGoogleBusinessPost(
     .filter(Boolean)
     .join("\n");
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+
   try {
-    const ai = new GoogleGenAI({ apiKey: apiKey.trim() });
-    const response = await Promise.race([
-      ai.models.generateContent({
-        model,
-        contents: userPrompt,
-        config: {
-          systemInstruction,
-          responseMimeType: "application/json",
-          temperature: 0.7,
-          maxOutputTokens: 320,
-        },
-      }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("Gemini timeout")), GEMINI_TIMEOUT_MS),
-      ),
-    ]);
+    const ai = new GoogleGenAI({ apiKey });
+    const response = await ai.models.generateContent({
+      model,
+      contents: userPrompt,
+      config: {
+        abortSignal: controller.signal,
+        systemInstruction,
+        responseMimeType: "application/json",
+        temperature: 0.7,
+        maxOutputTokens: 320,
+      },
+    });
 
     const parsed = JSON.parse(response.text ?? "{}") as Partial<{
       headline: string;
@@ -322,5 +335,7 @@ export async function generateGoogleBusinessPost(
     };
   } catch {
     return { ...fallback, generationSource: "fallback" };
+  } finally {
+    clearTimeout(timeoutId);
   }
 }

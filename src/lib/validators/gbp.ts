@@ -13,8 +13,8 @@ export const REPLY_TONE_LABELS: Record<
     hint: "Friendly & appreciative",
   },
   seo: {
-    label: "Local SEO Boost",
-    hint: "Includes dishes & locality naturally",
+    label: "Dish & Locality Context",
+    hint: "Naturally mentions dishes & area context",
   },
   recovery: {
     label: "Service Recovery",
@@ -40,6 +40,9 @@ export const POST_CTA_LABELS: Record<GbpPostCta, string> = {
   LEARN_MORE: "Learn more",
 };
 
+const ISO_DATE_INPUT_REGEX =
+  /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
+
 export const gbpReplyRequestSchema = z.object({
   customerReview: z
     .string()
@@ -64,8 +67,37 @@ export const gbpPostGenerateSchema = z.object({
   scheduledFor: z
     .string()
     .trim()
+    .max(40, "Scheduled timestamp format is invalid.")
     .optional()
-    .transform((v) => (v && v.length > 0 ? v : undefined)),
+    .superRefine((val, ctx) => {
+      if (!val || val.length === 0) return;
+      if (!ISO_DATE_INPUT_REGEX.test(val)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Enter a valid schedule date and time.",
+        });
+        return;
+      }
+      const parsed = new Date(val);
+      if (Number.isNaN(parsed.getTime())) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Schedule date could not be parsed.",
+        });
+        return;
+      }
+      const year = parsed.getUTCFullYear();
+      if (year < 2025 || year > 2035) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Schedule year must be between 2025 and 2035.",
+        });
+      }
+    })
+    .transform((v) => {
+      if (!v || v.length === 0) return undefined;
+      return new Date(v).toISOString();
+    }),
   saveToQueue: z.boolean().default(true),
 });
 

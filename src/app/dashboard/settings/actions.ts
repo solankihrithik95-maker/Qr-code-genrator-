@@ -1,30 +1,48 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getAuthenticatedAdminContext } from "@/lib/auth/restaurant-context";
+import {
+  canManageRestaurantSettings,
+  getAuthenticatedAdminContext,
+} from "@/lib/auth/restaurant-context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { restaurantProfileSchema } from "@/lib/validators/restaurant";
 
 export interface SettingsActionResult {
   ok: boolean;
   message: string;
-  fieldErrors?: Partial<Record<"name" | "slug" | "description" | "google_review_url" | "default_language", string>>;
+  fieldErrors?: Partial<
+    Record<
+      "name" | "slug" | "description" | "google_review_url" | "default_language",
+      string
+    >
+  >;
 }
 
-export async function updateRestaurantSettingsAction(
-  payload: {
-    name: string;
-    slug: string;
-    description?: string;
-    google_review_url: string;
-    default_language: string;
-  },
-): Promise<SettingsActionResult> {
+export async function updateRestaurantSettingsAction(payload: {
+  name: string;
+  slug: string;
+  description?: string;
+  google_review_url: string;
+  default_language: string;
+}): Promise<SettingsActionResult> {
   const context = await getAuthenticatedAdminContext();
+  if (context.status === "suspended") {
+    return {
+      ok: false,
+      message: "Your dashboard membership has been paused.",
+    };
+  }
   if (context.status !== "ready") {
     return {
       ok: false,
       message: "You must be signed in to update restaurant settings.",
+    };
+  }
+  if (!canManageRestaurantSettings(context.profile.role)) {
+    return {
+      ok: false,
+      message: "Only the restaurant owner can update profile settings.",
     };
   }
 
@@ -46,7 +64,8 @@ export async function updateRestaurantSettingsAction(
 
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Please fix the highlighted fields.",
+      message:
+        parsed.error.issues[0]?.message ?? "Please fix the highlighted fields.",
       fieldErrors,
     };
   }
@@ -83,6 +102,7 @@ export async function updateRestaurantSettingsAction(
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/settings");
+  revalidatePath(`/r/${parsed.data.slug}`);
 
   return {
     ok: true,
@@ -94,10 +114,22 @@ export async function updateRestaurantLogoUrlAction(
   logoUrl: string | null,
 ): Promise<{ ok: boolean; message: string }> {
   const context = await getAuthenticatedAdminContext();
+  if (context.status === "suspended") {
+    return {
+      ok: false,
+      message: "Your dashboard membership has been paused.",
+    };
+  }
   if (context.status !== "ready") {
     return {
       ok: false,
       message: "You must be signed in to update the restaurant logo.",
+    };
+  }
+  if (!canManageRestaurantSettings(context.profile.role)) {
+    return {
+      ok: false,
+      message: "Only the restaurant owner can update the restaurant logo.",
     };
   }
 
@@ -128,9 +160,71 @@ export async function updateRestaurantLogoUrlAction(
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/settings");
+  revalidatePath(`/r/${context.restaurant.slug}`);
 
   return {
     ok: true,
     message: logoUrl ? "Restaurant logo updated." : "Restaurant logo removed.",
+  };
+}
+
+export async function toggleRestaurantPublicEnabledAction(
+  publicEnabled: boolean,
+): Promise<{ ok: boolean; message: string; publicEnabled?: boolean }> {
+  const context = await getAuthenticatedAdminContext();
+  if (context.status === "suspended") {
+    return {
+      ok: false,
+      message: "Your dashboard membership has been paused.",
+    };
+  }
+  if (context.status !== "ready") {
+    return {
+      ok: false,
+      message: "You must be signed in to change outlet availability.",
+    };
+  }
+  if (!canManageRestaurantSettings(context.profile.role)) {
+    return {
+      ok: false,
+      message: "Only the restaurant owner can pause or resume the public QR.",
+    };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return { ok: false, message: "Supabase client is unavailable." };
+  }
+
+  const { error } = await supabase
+    .from("restaurants")
+    .update({
+      public_enabled: publicEnabled,
+      paused_at: publicEnabled ? null : new Date().toISOString(),
+      paused_by: publicEnabled ? null : context.user.id,
+    })
+    .eq("id", context.restaurant.id);
+
+  if (error) {
+    if (error.code === "42703") {
+      return {
+        ok: false,
+        message:
+          "Pause/resume requires migration 007_p1_placement_and_pause.sql in Supabase first.",
+      };
+    }
+    return { ok: false, message: error.message };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/settings");
+  revalidatePath(`/r/${context.restaurant.slug}`);
+
+  return {
+    ok: true,
+    publicEnabled,
+    message: publicEnabled
+      ? "Public QR page resumed and live for diners."
+      : "Public QR page paused. Existing QR links and menu data remain saved.",
   };
 }

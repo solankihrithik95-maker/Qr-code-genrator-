@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sanitizeNextPath } from "@/lib/security/redirect";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { Button, Input, StatusBanner } from "@/components/ui";
 
@@ -43,7 +44,7 @@ export function LoginForm({
         return;
       }
 
-      const target = nextPath.startsWith("/") ? nextPath : "/dashboard";
+      const target = sanitizeNextPath(nextPath);
       router.push(target);
       router.refresh();
     } catch {

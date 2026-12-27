@@ -13,6 +13,7 @@ import {
   type ReviewLanguage,
 } from "@/types/domain";
 import {
+  toggleRestaurantPublicEnabledAction,
   updateRestaurantLogoUrlAction,
   updateRestaurantSettingsAction,
 } from "@/app/dashboard/settings/actions";
@@ -45,8 +46,12 @@ export function RestaurantSettingsForm({
     restaurant.default_language,
   );
   const [logoUrl, setLogoUrl] = useState<string | null>(restaurant.logo_url);
+  const [publicEnabled, setPublicEnabled] = useState<boolean>(
+    restaurant.public_enabled !== false,
+  );
 
   const [saving, setSaving] = useState(false);
+  const [togglingPause, setTogglingPause] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     tone: "success" | "error";
@@ -105,6 +110,24 @@ export function RestaurantSettingsForm({
       router.refresh();
     } finally {
       setUploadingLogo(false);
+    }
+  }
+
+  async function handleTogglePublicEnabled() {
+    setStatusMessage(null);
+    setTogglingPause(true);
+    try {
+      const next = !publicEnabled;
+      const result = await toggleRestaurantPublicEnabledAction(next);
+      if (!result.ok) {
+        setStatusMessage({ tone: "error", text: result.message });
+        return;
+      }
+      setPublicEnabled(next);
+      setStatusMessage({ tone: "success", text: result.message });
+      router.refresh();
+    } finally {
+      setTogglingPause(false);
     }
   }
 
@@ -334,6 +357,40 @@ export function RestaurantSettingsForm({
               </Button>
             </div>
           </form>
+        </CardContent>
+      </Card>
+
+      {/* Reversible Outlet Pause Control */}
+      <Card className={publicEnabled ? "border-border-subtle" : "border-amber-300 bg-amber-50/30"}>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle>Public QR Availability</CardTitle>
+              <CardDescription>
+                Temporarily pause or resume <code>/r/{slug}</code> without
+                deleting menu data or breaking printed standee links.
+              </CardDescription>
+            </div>
+            <Badge variant={publicEnabled ? "success" : "warning"}>
+              {publicEnabled ? "Live for Diners" : "Paused"}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-ink-muted">
+            {publicEnabled
+              ? "Dishes, direct Google review handoffs, and analytics events are currently enabled."
+              : "Diners scanning this QR currently see a paused notice. No public review events or menu queries are allowed."}
+          </p>
+          <Button
+            type="button"
+            variant={publicEnabled ? "outline" : "primary"}
+            size="md"
+            loading={togglingPause}
+            onClick={handleTogglePublicEnabled}
+          >
+            {publicEnabled ? "Pause Public QR Page" : "Resume Public QR Page"}
+          </Button>
         </CardContent>
       </Card>
     </div>

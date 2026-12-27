@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ExternalLink,
+  MessageSquarePlus,
   ShieldCheck,
   Sparkles,
   UtensilsCrossed,
@@ -13,6 +14,7 @@ import {
 import { AGENCY_NAME, AGENCY_WEBSITE_URL, PRODUCT_NAME } from "@/lib/brand";
 import {
   EXPERIENCE_HIGHLIGHTS,
+  MAX_HIGHLIGHT_SELECTION,
   type ExperienceHighlightId,
 } from "@/lib/reviews/highlights";
 import { composeInstantDraft } from "@/lib/reviews/instant-draft";
@@ -23,6 +25,8 @@ import {
   type GenerationSource,
   type PublicRestaurantData,
   type QrEventType,
+  type QrFlowMode,
+  type QrPlacementSource,
   type ReviewLanguage,
 } from "@/types/domain";
 import { cn } from "@/lib/utils/cn";
@@ -38,14 +42,25 @@ function pickDifferentSeed(previous: number): number {
   return next === previous ? (next + 1) % VARIATION_POOL_SIZE : next;
 }
 
-type DinerStep = "menu" | "review";
+function generateClientUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "00000000-0000-4000-8000-000000000000";
+}
+
+type DinerStep = "home" | "menu" | "review";
 
 export function CustomerReviewFlow({
   data,
   initialSeed = 0,
+  qrSource = "unknown",
+  publicAiEnabled = false,
 }: {
   data: PublicRestaurantData;
   initialSeed?: number;
+  qrSource?: QrPlacementSource;
+  publicAiEnabled?: boolean;
 }) {
   const { restaurant, categories, items } = data;
   const hasActiveDishes = useMemo(
@@ -54,7 +69,7 @@ export function CustomerReviewFlow({
   );
 
   const [step, setStep] = useState<DinerStep>(
-    hasActiveDishes ? "menu" : "review",
+    hasActiveDishes ? "home" : "review",
   );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [language, setLanguage] = useState<ReviewLanguage>(
@@ -64,7 +79,6 @@ export function CustomerReviewFlow({
   const [experienceNote, setExperienceNote] = useState("");
   const [variationSeed, setVariationSeed] = useState(initialSeed);
 
-  // Manual edits or optional AI-polished output override the live 0ms instant draft
   const [customDraft, setCustomDraft] = useState<string | null>(null);
   const [generationSource, setGenerationSource] =
     useState<GenerationSource | "instant">("instant");
@@ -77,10 +91,7 @@ export function CustomerReviewFlow({
 
   function getSessionId(): string {
     if (!sessionIdRef.current) {
-      sessionIdRef.current =
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID()
-          : "00000000-0000-4000-8000-000000000000";
+      sessionIdRef.current = generateClientUuid();
     }
     return sessionIdRef.current;
   }
@@ -115,23 +126,29 @@ export function CustomerReviewFlow({
   const logEvent = useCallback(
     (
       eventType: QrEventType,
-      options?: { includeSessionDraft?: boolean; draftSnapshot?: string },
+      options?: {
+        flowMode?: QrFlowMode;
+        includeSession?: boolean;
+        clientEventId?: string;
+      },
     ) => {
       const payload: Record<string, unknown> = {
         restaurantSlug: restaurant.slug,
         eventType,
+        source: qrSource,
+        clientEventId: options?.clientEventId ?? generateClientUuid(),
       };
 
-      if (
-        options?.includeSessionDraft &&
-        options.draftSnapshot &&
-        !sessionLoggedRef.current
-      ) {
+      if (options?.flowMode) {
+        payload.flowMode = options.flowMode;
+      }
+
+      // Sync minimal non-PII session metadata only (selected dishes & language; no raw draft text)
+      if (options?.includeSession && !sessionLoggedRef.current) {
         sessionLoggedRef.current = true;
         payload.sessionId = getSessionId();
         payload.selectedItemIds = selectedIds;
         payload.language = language;
-        payload.draftText = options.draftSnapshot.slice(0, 600);
       }
 
       fetch("/api/analytics/event", {
@@ -140,10 +157,10 @@ export function CustomerReviewFlow({
         keepalive: true,
         body: JSON.stringify(payload),
       }).catch(() => {
-        // Non-blocking telemetry never slows down the diner
+        // Non-blocking telemetry never slows down or blocks the diner
       });
     },
-    [restaurant.slug, selectedIds, language],
+    [restaurant.slug, qrSource, selectedIds, language],
   );
 
   useEffect(() => {
@@ -151,7 +168,7 @@ export function CustomerReviewFlow({
     scanLoggedRef.current = true;
 
     try {
-      const storageKey = `qr_scanned_${restaurant.slug}`;
+      const storageKey = `qr_scanned_${restaurant.slug}_${qrSource}`;
       if (window.sessionStorage.getItem(storageKey)) {
         return;
       }
@@ -161,7 +178,7 @@ export function CustomerReviewFlow({
     }
 
     logEvent("qr_scan");
-  }, [restaurant.slug, logEvent]);
+  }, [restaurant.slug, qrSource, logEvent]);
 
   function resetOverrideToInstant() {
     setCustomDraft(null);
@@ -185,7 +202,7 @@ export function CustomerReviewFlow({
     setHighlightIds((prev) =>
       prev.includes(id)
         ? prev.filter((item) => item !== id)
-        : prev.length < 4
+        : prev.length < MAX_HIGHLIGHT_SELECTION
           ? [...prev, id]
           : prev,
     );
@@ -206,7 +223,6 @@ export function CustomerReviewFlow({
     if (clearDishes) {
       setSelectedIds([]);
     }
-    // Always serve fresh draft wording each time dishes are selected/confirmed
     setVariationSeed((prev) => pickDifferentSeed(prev));
     setStep("review");
   }
@@ -215,7 +231,7 @@ export function CustomerReviewFlow({
     const trimmedNote = experienceNote.trim();
     if (!trimmedNote && highlightIds.length === 0) {
       setPolishNotice(
-        "Tap a quick highlight above or add a short note first so AI keeps your real feedback.",
+        "Share a short note or tap a quick tag first so formatting keeps your real feedback.",
       );
       return;
     }
@@ -248,12 +264,12 @@ export function CustomerReviewFlow({
         setGenerationSource(payload.generationSource ?? "fallback");
       } else {
         setPolishNotice(
-          "AI polish is busy right now — your instant draft below is ready to copy.",
+          "Formatting service is busy right now — your instant draft below is ready to edit and copy.",
         );
       }
     } catch {
       setPolishNotice(
-        "Network busy — your instant draft below is ready to copy.",
+        "Network busy — your instant draft below is ready to edit and copy.",
       );
     } finally {
       setPolishing(false);
@@ -268,7 +284,8 @@ export function CustomerReviewFlow({
 
   const googleUrlCheck = validateGoogleReviewUrl(restaurant.google_review_url);
   const canPolishWithAi =
-    experienceNote.trim().length > 0 || highlightIds.length > 0;
+    publicAiEnabled &&
+    (experienceNote.trim().length > 0 || highlightIds.length > 0);
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col">
@@ -298,7 +315,7 @@ export function CustomerReviewFlow({
               </p>
             ) : (
               <p className="text-xs text-ink-muted">
-                Tap what you ordered & share your review in 10 seconds
+                View our menu or share an honest Google review
               </p>
             )}
           </div>
@@ -312,34 +329,140 @@ export function CustomerReviewFlow({
           step === "menu" ? "pb-28" : "pb-10",
         )}
       >
-        {step === "menu" ? (
+        {step === "home" ? (
           <div className="space-y-4">
-            {/* Direct 1-Tap Google Shortcut (never blocks fast diners) */}
-            {googleUrlCheck.valid && (
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface px-3.5 py-2.5">
-                <p className="text-xs text-ink-muted">
-                  Already know what to write?
-                </p>
+            <p className="text-sm font-medium text-ink-muted">
+              Choose what you&apos;d like to do today:
+            </p>
+
+            {/* Equal-prominence two-choice first screen */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {googleUrlCheck.valid ? (
                 <a
                   href={googleUrlCheck.normalizedUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => logEvent("google_link_opened")}
+                  onClick={() =>
+                    logEvent("google_link_opened", { flowMode: "direct" })
+                  }
+                  className="flex flex-col justify-between rounded-2xl border border-border-strong bg-surface p-5 shadow-xs transition-colors hover:border-brand hover:bg-brand-soft/30"
+                >
+                  <div className="space-y-2">
+                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                      <ExternalLink className="h-5 w-5" />
+                    </div>
+                    <h2 className="text-base font-bold text-ink">
+                      Write an honest Google review
+                    </h2>
+                    <p className="text-xs leading-relaxed text-ink-muted">
+                      Open Google Reviews directly in 1 tap and share your visit
+                      in your own words.
+                    </p>
+                  </div>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-brand">
+                    Write on Google
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </span>
+                </a>
+              ) : (
+                <Card>
+                  <CardContent className="p-5 text-xs text-ink-muted">
+                    Direct Google review link is not configured yet.
+                  </CardContent>
+                </Card>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setStep("menu")}
+                className="flex flex-col justify-between rounded-2xl border border-border-strong bg-surface p-5 text-left shadow-xs transition-colors hover:border-brand hover:bg-surface-muted/40 cursor-pointer"
+              >
+                <div className="space-y-2">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-surface-muted text-ink">
+                    <UtensilsCrossed className="h-5 w-5" />
+                  </div>
+                  <h2 className="text-base font-bold text-ink">View menu</h2>
+                  <p className="text-xs leading-relaxed text-ink-muted">
+                    Browse all categories and dishes, or tap items you had to
+                    include them in a review note.
+                  </p>
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+                  Browse Dishes
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </button>
+            </div>
+
+            {/* Clearly optional third action: Guided review wording */}
+            <Card className="border-dashed border-border-strong bg-surface/70">
+              <CardContent className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-semibold text-ink flex items-center gap-1.5">
+                    <MessageSquarePlus className="h-4 w-4 text-brand" />
+                    Need help putting your review into words? (Optional)
+                  </p>
+                  <p className="text-xs text-ink-muted">
+                    Jot a quick note in English, Hindi, or Hinglish and copy it
+                    to Google—your own meaning stays intact.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  className="shrink-0"
+                  onClick={() => handleContinueToReview(false)}
+                >
+                  Help me put it into words
+                </Button>
+              </CardContent>
+            </Card>
+
+            <div className="flex items-start gap-2.5 rounded-2xl bg-surface p-3.5 text-xs text-ink-muted border border-border-subtle">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+              <p>
+                Every diner receives equal access to Google Reviews. You always
+                choose what to write and whether to post.
+              </p>
+            </div>
+          </div>
+        ) : step === "menu" ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setStep("home")}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back
+              </button>
+
+              {googleUrlCheck.valid && (
+                <a
+                  href={googleUrlCheck.normalizedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    logEvent("google_link_opened", { flowMode: "direct" })
+                  }
                   className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand/15 transition-colors"
                 >
                   Write on Google
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
-              </div>
-            )}
+              )}
+            </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-sm font-semibold text-ink">
-                  1. Tap what you ordered
+                  Menu ({items.filter((i) => i.is_active).length} items)
                 </p>
                 <p className="text-xs text-ink-muted">
-                  Pick dishes for an instant review draft—or skip ahead.
+                  Tap dishes you tried if you&apos;d like to mention them in an
+                  optional draft.
                 </p>
               </div>
               {selectedItems.length > 0 && (
@@ -382,7 +505,9 @@ export function CustomerReviewFlow({
                   className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink cursor-pointer"
                 >
                   <ArrowLeft className="h-4 w-4" />
-                  Change dishes
+                  {selectedItems.length > 0
+                    ? "Change dishes"
+                    : "Browse menu / pick dishes"}
                 </button>
               ) : (
                 <span />
@@ -393,7 +518,9 @@ export function CustomerReviewFlow({
                   href={googleUrlCheck.normalizedUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => logEvent("google_link_opened")}
+                  onClick={() =>
+                    logEvent("google_link_opened", { flowMode: "direct" })
+                  }
                   className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
                 >
                   Write on Google directly
@@ -415,7 +542,7 @@ export function CustomerReviewFlow({
                   </div>
                 )}
 
-                {/* Language Selector (Instant 0ms switch) */}
+                {/* Language Selector */}
                 <div className="space-y-2">
                   <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                     Language
@@ -439,11 +566,46 @@ export function CustomerReviewFlow({
                   </div>
                 </div>
 
-                {/* 1-Tap Honest Experience Chips */}
+                {/* Guest's Own Words First */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="customer_experience_note"
+                      className="block text-xs font-semibold uppercase tracking-wider text-ink-muted"
+                    >
+                      1. Anything you liked or wish was better?
+                    </label>
+                    {canPolishWithAi && (
+                      <button
+                        type="button"
+                        disabled={polishing}
+                        onClick={handlePolishWithAi}
+                        className="inline-flex items-center gap-1 rounded-lg bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand hover:bg-brand/15 disabled:opacity-50 cursor-pointer"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        {polishing ? "Polishing..." : "Polish with AI"}
+                      </button>
+                    )}
+                  </div>
+                  <textarea
+                    id="customer_experience_note"
+                    rows={2}
+                    maxLength={240}
+                    value={experienceNote}
+                    onChange={(e) => {
+                      resetOverrideToInstant();
+                      setExperienceNote(e.target.value);
+                    }}
+                    placeholder="e.g., Dosa crispy tha, chutney thodi watery thi (formatted locally, never saved to analytics)"
+                    className="w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
+                  />
+                </div>
+
+                {/* Balanced Quick Tags (Optional, up to MAX_HIGHLIGHT_SELECTION) */}
+                <div className="space-y-2 border-t border-border-subtle pt-3">
+                  <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                      2. How was it? (Tap 1–2 highlights)
+                      2. Optional quick tags (tap up to {MAX_HIGHLIGHT_SELECTION})
                     </p>
                     {highlightIds.length > 0 && (
                       <button
@@ -481,41 +643,6 @@ export function CustomerReviewFlow({
                     })}
                   </div>
                 </div>
-
-                {/* Optional Quick Custom Note + Optional AI Polish */}
-                <div className="space-y-2 border-t border-border-subtle pt-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <label
-                      htmlFor="customer_experience_note"
-                      className="block text-xs font-semibold uppercase tracking-wider text-ink-muted"
-                    >
-                      Anything specific to add? (Optional)
-                    </label>
-                    {canPolishWithAi && (
-                      <button
-                        type="button"
-                        disabled={polishing}
-                        onClick={handlePolishWithAi}
-                        className="inline-flex items-center gap-1 rounded-lg bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand hover:bg-brand/15 disabled:opacity-50 cursor-pointer"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        {polishing ? "Polishing..." : "Polish with AI"}
-                      </button>
-                    )}
-                  </div>
-                  <textarea
-                    id="customer_experience_note"
-                    rows={2}
-                    maxLength={240}
-                    value={experienceNote}
-                    onChange={(e) => {
-                      resetOverrideToInstant();
-                      setExperienceNote(e.target.value);
-                    }}
-                    placeholder="Optional: e.g., Pizza momo crispy tha, wait thoda lamba tha..."
-                    className="w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
-                  />
-                </div>
               </CardContent>
             </Card>
 
@@ -523,7 +650,7 @@ export function CustomerReviewFlow({
               <StatusBanner tone="info">{polishNotice}</StatusBanner>
             )}
 
-            {/* Instant 0ms Draft Card (Always ready when dishes, highlights, or note exist) */}
+            {/* Require guest sentiment/note before showing a draft */}
             {displayedDraft ? (
               <ReviewDraftCard
                 restaurantName={restaurant.name}
@@ -537,14 +664,14 @@ export function CustomerReviewFlow({
                 onRegenerate={handleShuffleWording}
                 onCopied={() =>
                   logEvent("review_copied", {
-                    includeSessionDraft: true,
-                    draftSnapshot: displayedDraft,
+                    flowMode: "assisted",
+                    includeSession: true,
                   })
                 }
                 onOpenGoogleLink={() =>
                   logEvent("google_link_opened", {
-                    includeSessionDraft: true,
-                    draftSnapshot: displayedDraft,
+                    flowMode: "assisted",
+                    includeSession: true,
                   })
                 }
               />
@@ -552,15 +679,18 @@ export function CustomerReviewFlow({
               <Card className="border-dashed border-border-strong">
                 <CardContent className="p-5 space-y-3 text-center">
                   <p className="text-sm font-medium text-ink">
-                    Tap any highlight chip above (or type a quick note) to build
-                    your review instantly.
+                    {selectedItems.length > 0
+                      ? "Dishes selected! Share a short note or tap a tag above to build a draft—or write straight on Google."
+                      : "Write a short note or tap a quick tag above to draft your review, or write directly on Google."}
                   </p>
                   {googleUrlCheck.valid && (
                     <a
                       href={googleUrlCheck.normalizedUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={() => logEvent("google_link_opened")}
+                      onClick={() =>
+                        logEvent("google_link_opened", { flowMode: "direct" })
+                      }
                       className={buttonClasses({
                         variant: "primary",
                         size: "lg",
@@ -579,8 +709,8 @@ export function CustomerReviewFlow({
             <div className="flex items-start gap-2.5 rounded-2xl bg-surface p-3.5 text-xs text-ink-muted border border-border-subtle">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
               <p>
-                Every guest receives equal access to Google Reviews. Edit the
-                draft freely so it reflects your honest visit.
+                Every guest receives equal access to Google Reviews. Edit freely
+                and post only if you choose.
               </p>
             </div>
           </div>
@@ -605,7 +735,7 @@ export function CustomerReviewFlow({
         </a>
       </footer>
 
-      {/* Sticky Bottom Action Bar during Dish Selection */}
+      {/* Sticky Bottom Action Bar during Menu Browsing */}
       {step === "menu" && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border-subtle bg-surface/95 backdrop-blur-sm p-3.5">
           <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row">
@@ -617,10 +747,10 @@ export function CustomerReviewFlow({
             >
               <UtensilsCrossed className="h-4 w-4" />
               {selectedItems.length > 0
-                ? `Next: Write Review (${selectedItems.length} ${
+                ? `Add Review Note (${selectedItems.length} ${
                     selectedItems.length === 1 ? "dish" : "dishes"
                   })`
-                : "Skip Dishes & Write Review"}
+                : "Write Review in Your Words"}
               <ArrowRight className="h-4 w-4" />
             </Button>
             {selectedItems.length > 0 && (

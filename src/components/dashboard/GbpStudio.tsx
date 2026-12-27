@@ -79,6 +79,7 @@ export function GbpStudio({
   initialReplies,
   initialPosts,
   schemaReady,
+  ownerAiEnabled = false,
   appOrigin,
 }: {
   restaurant: Restaurant;
@@ -86,6 +87,7 @@ export function GbpStudio({
   initialReplies: SavedReplyDraftItem[];
   initialPosts: ScheduledGbpPostItem[];
   schemaReady: boolean;
+  ownerAiEnabled?: boolean;
   appOrigin: string;
 }) {
   const [activeTab, setActiveTab] = useState<StudioTab>("replies");
@@ -266,10 +268,19 @@ export function GbpStudio({
   return (
     <div className="space-y-6">
       {!schemaReady && (
-        <StatusBanner tone="info" title="Optional Database Migration Available">
-          The AI Review Reply &amp; Google Post generators work immediately. Run{" "}
-          <code>supabase/migrations/005_gbp_studio.sql</code> in Supabase SQL
-          Editor to persist reply history and post schedules in your database.
+        <StatusBanner tone="info" title="Draft-Only Mode (Optional Migration 005 Not Installed)">
+          Review replies and Google post drafts generate right away for
+          copy-and-paste, but history and schedule saving are{" "}
+          <strong>not saved to your database</strong> unless optional migration{" "}
+          <code>supabase/migrations/005_gbp_studio.sql</code> is later reviewed
+          and enabled.
+        </StatusBanner>
+      )}
+
+      {!ownerAiEnabled && (
+        <StatusBanner tone="info" title="Local Template Mode Active">
+          Third-party Gemini AI calls are disabled by default so pasted customer
+          reviews stay strictly on your own server.
         </StatusBanner>
       )}
 
@@ -662,7 +673,9 @@ export function GbpStudio({
                 onClick={handleGeneratePost}
               >
                 <Calendar className="h-4 w-4" />
-                Generate &amp; Save Google Post
+                {schemaReady
+                  ? "Generate & Save Post Draft"
+                  : "Generate Post Draft (Not Saved)"}
               </Button>
             </CardContent>
           </Card>
@@ -714,10 +727,11 @@ export function GbpStudio({
 
             <Card>
               <CardHeader>
-                <CardTitle>Scheduled &amp; Saved Posts Queue</CardTitle>
+                <CardTitle>Manual Post Planner Queue</CardTitle>
                 <CardDescription>
-                  Copy ready posts to Google Updates today—auto-publishing turns
-                  on as soon as Phase 2 Google OAuth approval clears.
+                  Manual checklist only: copy ready drafts and paste them in
+                  Google Business Profile yourself. Live auto-publishing is not
+                  active until Google OAuth approval and explicit consent.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -773,7 +787,7 @@ export function GbpStudio({
                                 }
                                 className="font-semibold text-emerald-700 hover:underline cursor-pointer"
                               >
-                                Mark Posted
+                                Mark Posted Manually
                               </button>
                             )}
                             <button

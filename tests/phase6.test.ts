@@ -48,12 +48,21 @@ describe("Phase 6: Instant Grounded Drafts & AI Polish Safeguards", () => {
       expect(uniqueDrafts.size).toBeGreaterThanOrEqual(8);
     }
 
-    // Completely blank inputs generate nothing
+    // Completely blank or dish-only inputs without experience/opinion generate nothing
     expect(
       composeInstantDraft({
         restaurantName: "Treat Adda",
         dishNames: [],
         language: "english",
+      }),
+    ).toBe("");
+    expect(
+      composeInstantDraft({
+        restaurantName: "Apnaa Thhikaanaa",
+        dishNames: ["Masala Dosa"],
+        language: "english",
+        highlightIds: [],
+        experienceNote: "",
       }),
     ).toBe("");
   });
