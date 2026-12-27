@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { AGENCY_NAME, AGENCY_WEBSITE_URL, PRODUCT_NAME } from "@/lib/brand";
+import { getPhotoCreditsForItems } from "@/lib/data/photo-credits";
 import {
   EXPERIENCE_HIGHLIGHTS,
   MAX_HIGHLIGHT_SELECTION,
@@ -76,6 +77,11 @@ export function CustomerReviewFlow({
 
   const hasActiveDishes = useMemo(
     () => items.some((item) => item.is_active),
+    [items],
+  );
+
+  const photoCredits = useMemo(
+    () => getPhotoCreditsForItems(items.map((item) => item.image_url)),
     [items],
   );
 
@@ -855,19 +861,60 @@ export function CustomerReviewFlow({
       <footer
         style={{ color: theme.mutedHex }}
         className={cn(
-          "pt-2 text-center text-[11px]",
+          "pt-2 text-center text-[11px] space-y-2",
           step === "menu" ? "pb-32" : "pb-6",
         )}
       >
-        Powered by{" "}
-        <a
-          href={AGENCY_WEBSITE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-semibold underline underline-offset-2"
-        >
-          {PRODUCT_NAME} • {AGENCY_NAME}
-        </a>
+        <div>
+          Powered by{" "}
+          <a
+            href={AGENCY_WEBSITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold underline underline-offset-2"
+          >
+            {PRODUCT_NAME} • {AGENCY_NAME}
+          </a>
+        </div>
+
+        {photoCredits.length > 0 && (
+          <details className="mx-auto max-w-md px-4 text-[10px]">
+            <summary className="cursor-pointer opacity-75 hover:opacity-100">
+              Photo credits ({photoCredits.length} CC-licensed food photos)
+            </summary>
+            <ul
+              style={{
+                backgroundColor: theme.surfaceBg,
+                borderColor: theme.borderHex,
+              }}
+              className="mt-2 rounded-xl border p-2.5 text-left space-y-1 max-h-44 overflow-y-auto"
+            >
+              {photoCredits.map((credit) => (
+                <li key={credit.imageUrl}>
+                  <span className="font-semibold">{credit.dishLabel}:</span>{" "}
+                  <a
+                    href={credit.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    {credit.author}
+                  </a>{" "}
+                  (
+                  <a
+                    href={credit.licenseUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    {credit.license}
+                  </a>
+                  )
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </footer>
 
       {/* Sticky Bottom Review Dock during Menu Browsing */}

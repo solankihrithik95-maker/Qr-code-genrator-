@@ -106,7 +106,7 @@ export const FIXTURE_PUBLIC_RESTAURANT: PublicRestaurantData = {
       price_label: "40",
       dietary_tag: "veg",
       is_popular: false,
-      image_url: null,
+      image_url: "/images/apnaa/filter-coffee.jpg",
       is_active: true,
       display_order: 1,
     },

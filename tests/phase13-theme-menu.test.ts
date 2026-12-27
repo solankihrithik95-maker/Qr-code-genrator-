@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { getPhotoCreditsForItems } from "@/lib/data/photo-credits";
 import {
   formatPriceDisplay,
   MENU_THEME_PRESETS,
@@ -96,10 +97,32 @@ describe("Phase 13: Custom Menu Themes, Pricing Bar & Full Apnaa Thhikaanaa Seed
     const itemRows = Array.from(
       fullSeed.matchAll(/^\s*\(v_restaurant_id,\s*v_[a-z_]+,/gm),
     );
-    const imageRows = Array.from(
-      fullSeed.matchAll(/'\/images\/apnaa\/[^']+\.(?:jpg|svg)'/g),
+    const dishImages = Array.from(
+      fullSeed.matchAll(
+        /^\s*\(v_restaurant_id,\s*v_[a-z_]+,.*'\/images\/apnaa\/([^']+\.jpg)'/gm,
+      ),
+    );
+    const cartoonSvgItems = Array.from(
+      fullSeed.matchAll(
+        /^\s*\(v_restaurant_id,\s*v_[a-z_]+,.*'\/images\/apnaa\/[^']+\.svg'/gm,
+      ),
     );
     expect(itemRows.length).toBe(208);
-    expect(imageRows.length).toBeGreaterThanOrEqual(208);
+    expect(dishImages.length).toBe(63);
+    expect(cartoonSvgItems.length).toBe(0);
+    expect(fullSeed).toContain("'Upma', '60', 'veg', false, '/images/apnaa/upma.jpg'");
+    expect(fullSeed).toContain(
+      "'Pineapple Sheera', '60', 'veg', false, '/images/apnaa/pineapple-sheera.jpg'",
+    );
+    expect(fullSeed).toContain("'Royal Falooda', '180', 'veg', '/images/apnaa/royal-falooda.jpg'");
+
+    for (const match of dishImages) {
+      const filePath = path.join(ROOT, "public/images/apnaa", match[1]);
+      expect(fs.existsSync(filePath)).toBe(true);
+    }
+
+    const credits = getPhotoCreditsForItems(["/images/apnaa/upma.jpg"]);
+    expect(credits).toHaveLength(1);
+    expect(credits[0].license).toContain("CC BY");
   });
 });
