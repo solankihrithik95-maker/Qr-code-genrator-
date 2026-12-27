@@ -16,10 +16,16 @@ import {
   UtensilsCrossed,
   X,
 } from "lucide-react";
+import { formatPriceDisplay } from "@/lib/themes/menu-themes";
 import { uploadRestaurantAsset } from "@/lib/supabase/storage";
 import { cn } from "@/lib/utils/cn";
-import { parseBulkMenuLines } from "@/lib/utils/menu-bulk";
-import type { MenuCategory, MenuItem } from "@/types/domain";
+import { parseBulkMenuLinesWithPrices } from "@/lib/utils/menu-bulk";
+import {
+  DIETARY_TAGS,
+  type DietaryTag,
+  type MenuCategory,
+  type MenuItem,
+} from "@/types/domain";
 import {
   createCategoryAction,
   createMenuItemAction,
@@ -79,6 +85,9 @@ export function MenuManager({
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [itemName, setItemName] = useState("");
   const [itemCategoryId, setItemCategoryId] = useState<string>("");
+  const [itemPriceLabel, setItemPriceLabel] = useState("");
+  const [itemDietaryTag, setItemDietaryTag] = useState<DietaryTag>("veg");
+  const [itemIsPopular, setItemIsPopular] = useState(false);
   const [itemDescription, setItemDescription] = useState("");
   const [itemImageUrl, setItemImageUrl] = useState<string | null>(null);
   const [itemIsActive, setItemIsActive] = useState(true);
@@ -93,7 +102,10 @@ export function MenuManager({
   const [bulkText, setBulkText] = useState("");
   const [savingBulk, setSavingBulk] = useState(false);
 
-  const parsedBulkDishes = useMemo(() => parseBulkMenuLines(bulkText), [bulkText]);
+  const parsedBulkDishes = useMemo(
+    () => parseBulkMenuLinesWithPrices(bulkText),
+    [bulkText],
+  );
 
   const categoryNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -140,6 +152,9 @@ export function MenuManager({
         ? selectedCategoryFilter
         : (categories[0]?.id ?? ""),
     );
+    setItemPriceLabel("");
+    setItemDietaryTag("veg");
+    setItemIsPopular(false);
     setItemDescription("");
     setItemImageUrl(null);
     setItemIsActive(true);
@@ -195,6 +210,9 @@ export function MenuManager({
     setEditingItemId(item.id);
     setItemName(item.name);
     setItemCategoryId(item.category_id ?? "");
+    setItemPriceLabel(item.price_label ?? "");
+    setItemDietaryTag(item.dietary_tag ?? "veg");
+    setItemIsPopular(Boolean(item.is_popular));
     setItemDescription(item.description ?? "");
     setItemImageUrl(item.image_url);
     setItemIsActive(item.is_active);
@@ -321,6 +339,9 @@ export function MenuManager({
       const payload = {
         name: itemName,
         category_id: itemCategoryId ? itemCategoryId : null,
+        price_label: itemPriceLabel.trim() || null,
+        dietary_tag: itemDietaryTag,
+        is_popular: itemIsPopular,
         description: itemDescription,
         image_url: itemImageUrl,
         is_active: itemIsActive,
@@ -583,8 +604,8 @@ export function MenuManager({
                     Bulk Add Dishes (1 per line)
                   </h4>
                   <p className="text-xs text-ink-muted">
-                    Paste up to 100 dishes at once. Optionally add a description
-                    after <code>|</code> (e.g., <code>Masala Dosa | Crisp dosa</code>).
+                    Paste up to 100 dishes at once using <code>Dish | Price | Description</code>{" "}
+                    or <code>Dish | Price</code> (e.g., <code>Masala Dosa | 80 | Crisp dosa</code>).
                   </p>
                 </div>
                 <button
@@ -683,15 +704,57 @@ export function MenuManager({
                 </button>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="sm:col-span-2">
+                  <Input
+                    label="Dish Name"
+                    required
+                    placeholder="e.g. Masala Dosa"
+                    value={itemName}
+                    onChange={(e) => setItemName(e.target.value)}
+                  />
+                </div>
+
                 <Input
-                  label="Dish Name"
-                  required
-                  placeholder="e.g. Masala Dosa"
-                  value={itemName}
-                  onChange={(e) => setItemName(e.target.value)}
+                  label="Price (₹)"
+                  placeholder="e.g. 80 or MRP"
+                  value={itemPriceLabel}
+                  onChange={(e) => setItemPriceLabel(e.target.value)}
                 />
 
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="dish_dietary"
+                    className="block text-sm font-medium text-ink"
+                  >
+                    Dietary Tag
+                  </label>
+                  <select
+                    id="dish_dietary"
+                    value={itemDietaryTag}
+                    onChange={(e) =>
+                      setItemDietaryTag(e.target.value as DietaryTag)
+                    }
+                    className="min-h-11 w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+                  >
+                    {DIETARY_TAGS.map((tag) => (
+                      <option key={tag} value={tag}>
+                        {tag === "veg"
+                          ? "Pure Veg"
+                          : tag === "jain"
+                            ? "Jain Available"
+                            : tag === "egg"
+                              ? "Egg"
+                              : tag === "non_veg"
+                                ? "Non-Veg"
+                                : "None"}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 items-end">
                 <div className="space-y-1.5">
                   <label
                     htmlFor="dish_category"
@@ -713,6 +776,16 @@ export function MenuManager({
                     ))}
                   </select>
                 </div>
+
+                <label className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={itemIsPopular}
+                    onChange={(e) => setItemIsPopular(e.target.checked)}
+                    className="h-4 w-4 accent-brand rounded"
+                  />
+                  Mark as Popular / Best Seller
+                </label>
               </div>
 
               <div className="space-y-1.5">
@@ -924,15 +997,23 @@ export function MenuManager({
                     <div className="flex min-w-0 flex-1 flex-col justify-between">
                       <div>
                         <div className="flex items-start justify-between gap-2">
-                          <h4 className="truncate text-sm font-semibold text-ink">
-                            {item.name}
-                          </h4>
-                          <Badge
-                            variant={item.is_active ? "success" : "neutral"}
-                            className="shrink-0"
-                          >
-                            {item.is_active ? "Active" : "Hidden"}
-                          </Badge>
+                          <div className="min-w-0">
+                            <h4 className="truncate text-sm font-semibold text-ink">
+                              {item.name}
+                            </h4>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {formatPriceDisplay(item.price_label) && (
+                              <span className="font-mono text-xs font-bold text-ink">
+                                {formatPriceDisplay(item.price_label)}
+                              </span>
+                            )}
+                            <Badge
+                              variant={item.is_active ? "success" : "neutral"}
+                            >
+                              {item.is_active ? "Active" : "Hidden"}
+                            </Badge>
+                          </div>
                         </div>
                         <p className="text-[11px] font-medium text-brand">
                           {categoryName}

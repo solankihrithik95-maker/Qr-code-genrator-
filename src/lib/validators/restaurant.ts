@@ -1,7 +1,18 @@
 import { z } from "zod";
-import { REVIEW_LANGUAGES } from "../../types/domain";
+import {
+  DIETARY_TAGS,
+  REVIEW_LANGUAGES,
+  THEME_PRESET_IDS,
+} from "../../types/domain";
 import { validateGoogleReviewUrl } from "./google-url";
 import { normalizeSlug, validateSlug } from "../utils/slug";
+
+const hexColorSchema = z
+  .string()
+  .trim()
+  .regex(/^#[0-9A-Fa-f]{6}$/, "Color must be a 6-digit hex code like #0A5C2B")
+  .nullable()
+  .optional();
 
 export const restaurantProfileSchema = z.object({
   name: z
@@ -45,6 +56,44 @@ export const restaurantProfileSchema = z.object({
       return result.valid ? result.normalizedUrl : value;
     }),
   default_language: z.enum(REVIEW_LANGUAGES).default("english"),
+  theme_preset: z.enum(THEME_PRESET_IDS).optional().default("default"),
+  phone: z
+    .string()
+    .trim()
+    .max(30, "Phone must be 30 characters or fewer.")
+    .nullable()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  address: z
+    .string()
+    .trim()
+    .max(240, "Address must be 240 characters or fewer.")
+    .nullable()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  timings: z
+    .string()
+    .trim()
+    .max(120, "Timings must be 120 characters or fewer.")
+    .nullable()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  highlights_badges: z
+    .array(z.string().trim().min(1).max(40))
+    .max(8)
+    .optional(),
+  theme_config: z
+    .object({
+      canvasBg: hexColorSchema,
+      primaryHex: hexColorSchema,
+      accentHex: hexColorSchema,
+      managedBy: z.string().trim().max(120).nullable().optional(),
+      subtitleBadge: z.string().trim().max(60).nullable().optional(),
+      deliveryLabel: z.string().trim().max(60).nullable().optional(),
+      itemTerm: z.enum(["dishes", "services"]).nullable().optional(),
+      heroImages: z.array(z.string().trim().max(300)).max(6).nullable().optional(),
+    })
+    .optional(),
 });
 
 export const menuCategorySchema = z.object({
@@ -74,6 +123,15 @@ export const menuItemSchema = z.object({
     .max(180, "Description must be 180 characters or fewer.")
     .optional()
     .transform((val) => (val && val.length > 0 ? val : null)),
+  price_label: z
+    .string()
+    .trim()
+    .max(24, "Price must be 24 characters or fewer.")
+    .nullable()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  dietary_tag: z.enum(DIETARY_TAGS).nullable().optional(),
+  is_popular: z.boolean().optional().default(false),
   is_active: z.boolean().default(true),
   display_order: z.coerce.number().int().min(0).max(9999).default(0),
 });

@@ -1,9 +1,12 @@
 import type {
   AdminRole,
+  DietaryTag,
   GenerationSource,
+  MenuThemePreset,
   QrEventType,
   QrFlowMode,
   QrPlacementSource,
+  RestaurantThemeConfig,
   ReviewLanguage,
   ReviewStyle,
   SelectedMenuItemSnapshot,
@@ -32,6 +35,13 @@ export type Database = {
           public_enabled?: boolean;
           paused_at?: string | null;
           paused_by?: string | null;
+          theme_preset?: MenuThemePreset;
+          theme_config?: RestaurantThemeConfig | null;
+          phone?: string | null;
+          address?: string | null;
+          timings?: string | null;
+          highlights_badges?: string[] | null;
+          footer_notes?: string[] | null;
           created_at: string;
         };
         Insert: {
@@ -45,6 +55,13 @@ export type Database = {
           public_enabled?: boolean;
           paused_at?: string | null;
           paused_by?: string | null;
+          theme_preset?: MenuThemePreset;
+          theme_config?: RestaurantThemeConfig | null;
+          phone?: string | null;
+          address?: string | null;
+          timings?: string | null;
+          highlights_badges?: string[] | null;
+          footer_notes?: string[] | null;
           created_at?: string;
         };
         Update: {
@@ -58,6 +75,13 @@ export type Database = {
           public_enabled?: boolean;
           paused_at?: string | null;
           paused_by?: string | null;
+          theme_preset?: MenuThemePreset;
+          theme_config?: RestaurantThemeConfig | null;
+          phone?: string | null;
+          address?: string | null;
+          timings?: string | null;
+          highlights_badges?: string[] | null;
+          footer_notes?: string[] | null;
           created_at?: string;
         };
         Relationships: [];
@@ -133,6 +157,9 @@ export type Database = {
           category_id: string | null;
           name: string;
           description: string | null;
+          price_label?: string | null;
+          dietary_tag?: DietaryTag | null;
+          is_popular?: boolean;
           image_url: string | null;
           is_active: boolean;
           display_order: number;
@@ -143,6 +170,9 @@ export type Database = {
           category_id?: string | null;
           name: string;
           description?: string | null;
+          price_label?: string | null;
+          dietary_tag?: DietaryTag | null;
+          is_popular?: boolean;
           image_url?: string | null;
           is_active?: boolean;
           display_order?: number;
@@ -153,6 +183,9 @@ export type Database = {
           category_id?: string | null;
           name?: string;
           description?: string | null;
+          price_label?: string | null;
+          dietary_tag?: DietaryTag | null;
+          is_popular?: boolean;
           image_url?: string | null;
           is_active?: boolean;
           display_order?: number;

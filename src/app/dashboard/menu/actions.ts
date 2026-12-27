@@ -11,7 +11,7 @@ import {
   menuCategorySchema,
   menuItemSchema,
 } from "@/lib/validators/restaurant";
-import type { MenuCategory, MenuItem } from "@/types/domain";
+import type { DietaryTag, MenuCategory, MenuItem } from "@/types/domain";
 
 const uuidSchema = z.string().uuid("Invalid identifier.");
 
@@ -221,6 +221,9 @@ export async function createMenuItemAction(payload: {
   name: string;
   category_id: string | null;
   description?: string | null;
+  price_label?: string | null;
+  dietary_tag?: DietaryTag | null;
+  is_popular?: boolean;
   image_url?: string | null;
   is_active?: boolean;
   display_order?: number;
@@ -246,6 +249,9 @@ export async function createMenuItemAction(payload: {
     name: payload.name,
     category_id: payload.category_id,
     description: payload.description ?? undefined,
+    price_label: payload.price_label ?? undefined,
+    dietary_tag: payload.dietary_tag ?? null,
+    is_popular: payload.is_popular ?? false,
     is_active: payload.is_active ?? true,
     display_order: payload.display_order ?? 0,
   });
@@ -279,19 +285,40 @@ export async function createMenuItemAction(payload: {
     }
   }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("menu_items")
     .insert({
       restaurant_id: context.restaurant.id,
       name: parsed.data.name,
       category_id: parsed.data.category_id,
       description: parsed.data.description,
+      price_label: parsed.data.price_label ?? null,
+      dietary_tag: parsed.data.dietary_tag ?? null,
+      is_popular: parsed.data.is_popular ?? false,
       image_url: imageCheck.data,
       is_active: parsed.data.is_active,
       display_order: parsed.data.display_order,
     })
     .select("*")
     .single();
+
+  if (error?.code === "42703") {
+    const legacy = await supabase
+      .from("menu_items")
+      .insert({
+        restaurant_id: context.restaurant.id,
+        name: parsed.data.name,
+        category_id: parsed.data.category_id,
+        description: parsed.data.description,
+        image_url: imageCheck.data,
+        is_active: parsed.data.is_active,
+        display_order: parsed.data.display_order,
+      })
+      .select("*")
+      .single();
+    data = legacy.data;
+    error = legacy.error;
+  }
 
   if (error || !data) {
     return { ok: false, message: error?.message ?? "Failed to create dish." };
@@ -307,7 +334,11 @@ export async function createMenuItemAction(payload: {
 
 export async function createMenuItemsBulkAction(payload: {
   category_id: string | null;
-  items: Array<{ name: string; description?: string | null }>;
+  items: Array<{
+    name: string;
+    price_label?: string | null;
+    description?: string | null;
+  }>;
   starting_order?: number;
 }): Promise<MenuActionResult<MenuItem[]>> {
   const context = await getAuthenticatedAdminContext();
@@ -370,6 +401,7 @@ export async function createMenuItemsBulkAction(payload: {
     restaurant_id: string;
     category_id: string | null;
     name: string;
+    price_label: string | null;
     description: string | null;
     image_url: null;
     is_active: boolean;
@@ -381,6 +413,7 @@ export async function createMenuItemsBulkAction(payload: {
     const parsed = menuItemSchema.safeParse({
       name: raw?.name,
       category_id: validatedCategoryId,
+      price_label: raw?.price_label ?? undefined,
       description: raw?.description ?? undefined,
       is_active: true,
       display_order: baseOrder + i,
@@ -397,6 +430,7 @@ export async function createMenuItemsBulkAction(payload: {
       restaurant_id: context.restaurant.id,
       category_id: parsed.data.category_id,
       name: parsed.data.name,
+      price_label: parsed.data.price_label ?? null,
       description: parsed.data.description,
       image_url: null,
       is_active: true,
@@ -404,10 +438,29 @@ export async function createMenuItemsBulkAction(payload: {
     });
   }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("menu_items")
     .insert(rowsToInsert)
     .select("*");
+
+  if (error?.code === "42703") {
+    const legacy = await supabase
+      .from("menu_items")
+      .insert(
+        rowsToInsert.map((item) => ({
+          restaurant_id: item.restaurant_id,
+          category_id: item.category_id,
+          name: item.name,
+          description: item.description,
+          image_url: item.image_url,
+          is_active: item.is_active,
+          display_order: item.display_order,
+        })),
+      )
+      .select("*");
+    data = legacy.data;
+    error = legacy.error;
+  }
 
   if (error || !data) {
     return { ok: false, message: error?.message ?? "Failed to import dishes." };
@@ -426,6 +479,9 @@ export async function updateMenuItemAction(payload: {
   name: string;
   category_id: string | null;
   description?: string | null;
+  price_label?: string | null;
+  dietary_tag?: DietaryTag | null;
+  is_popular?: boolean;
   image_url?: string | null;
   is_active: boolean;
   display_order: number;
@@ -452,6 +508,9 @@ export async function updateMenuItemAction(payload: {
     name: payload.name,
     category_id: payload.category_id,
     description: payload.description ?? undefined,
+    price_label: payload.price_label ?? undefined,
+    dietary_tag: payload.dietary_tag ?? null,
+    is_popular: payload.is_popular ?? false,
     is_active: payload.is_active,
     display_order: payload.display_order,
   });
@@ -486,12 +545,15 @@ export async function updateMenuItemAction(payload: {
     }
   }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("menu_items")
     .update({
       name: parsed.data.name,
       category_id: parsed.data.category_id,
       description: parsed.data.description,
+      price_label: parsed.data.price_label ?? null,
+      dietary_tag: parsed.data.dietary_tag ?? null,
+      is_popular: parsed.data.is_popular ?? false,
       image_url: imageCheck.data,
       is_active: parsed.data.is_active,
       display_order: parsed.data.display_order,
@@ -500,6 +562,25 @@ export async function updateMenuItemAction(payload: {
     .eq("restaurant_id", context.restaurant.id)
     .select("*")
     .single();
+
+  if (error?.code === "42703") {
+    const legacy = await supabase
+      .from("menu_items")
+      .update({
+        name: parsed.data.name,
+        category_id: parsed.data.category_id,
+        description: parsed.data.description,
+        image_url: imageCheck.data,
+        is_active: parsed.data.is_active,
+        display_order: parsed.data.display_order,
+      })
+      .eq("id", idCheck.data)
+      .eq("restaurant_id", context.restaurant.id)
+      .select("*")
+      .single();
+    data = legacy.data;
+    error = legacy.error;
+  }
 
   if (error || !data) {
     return { ok: false, message: error?.message ?? "Failed to update dish." };

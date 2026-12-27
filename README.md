@@ -44,6 +44,8 @@ ENABLE_OWNER_GBP_GEMINI_AI=false
    - `supabase/migrations/004_table_grants.sql`
    - `supabase/migrations/006_p0_security_hardening.sql` *(P0 tenant lock, role enforcement, no anon writes, server rate limit RPC)*
    - `supabase/migrations/007_p1_placement_and_pause.sql` *(P1 `?src=` attribution, outlet pause/resume, bounded monthly SQL summary)*
+   - `supabase/migrations/008_custom_themes_and_menu_pricing.sql` *(P2 custom per-outlet menu themes, dish prices, dietary tags & contact card)*
+   - *(Optional seed)* `supabase/seed_apnaa_thhikaanaa_full_menu.sql` for Apnaa Thhikaanaa's full PDF menu & custom mustard-green theme
    - *(Optional later)* `supabase/migrations/005_gbp_studio.sql` only when enabling persisted GBP reply/post history
 2. In Supabase **Authentication → URL Configuration**, add your local and production callback URLs to **Redirect URLs**:
    - `http://localhost:3000/auth/callback`

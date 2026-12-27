@@ -7,6 +7,7 @@ import {
 } from "@/lib/auth/restaurant-context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { restaurantProfileSchema } from "@/lib/validators/restaurant";
+import type { MenuThemePreset, RestaurantThemeConfig } from "@/types/domain";
 
 export interface SettingsActionResult {
   ok: boolean;
@@ -25,6 +26,12 @@ export async function updateRestaurantSettingsAction(payload: {
   description?: string;
   google_review_url: string;
   default_language: string;
+  theme_preset?: MenuThemePreset;
+  theme_config?: RestaurantThemeConfig;
+  phone?: string | null;
+  address?: string | null;
+  timings?: string | null;
+  highlights_badges?: string[];
 }): Promise<SettingsActionResult> {
   const context = await getAuthenticatedAdminContext();
   if (context.status === "suspended") {
@@ -83,8 +90,41 @@ export async function updateRestaurantSettingsAction(payload: {
       description: parsed.data.description,
       google_review_url: parsed.data.google_review_url,
       default_language: parsed.data.default_language,
+      theme_preset: parsed.data.theme_preset,
+      theme_config: parsed.data.theme_config ?? {},
+      phone: parsed.data.phone ?? null,
+      address: parsed.data.address ?? null,
+      timings: parsed.data.timings ?? null,
+      highlights_badges: parsed.data.highlights_badges ?? [],
     })
     .eq("id", context.restaurant.id);
+
+  // Backwards-compatible fallback before migration 008 columns exist
+  if (error?.code === "42703") {
+    const legacyRes = await supabase
+      .from("restaurants")
+      .update({
+        name: parsed.data.name,
+        slug: parsed.data.slug,
+        description: parsed.data.description,
+        google_review_url: parsed.data.google_review_url,
+        default_language: parsed.data.default_language,
+      })
+      .eq("id", context.restaurant.id);
+
+    if (legacyRes.error) {
+      return { ok: false, message: legacyRes.error.message };
+    }
+
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/settings");
+    revalidatePath(`/r/${parsed.data.slug}`);
+    return {
+      ok: true,
+      message:
+        "Core settings saved. Run migration 008_custom_themes_and_menu_pricing.sql to persist custom menu themes and outlet contact details.",
+    };
+  }
 
   if (error) {
     if (error.code === "23505") {
@@ -106,7 +146,7 @@ export async function updateRestaurantSettingsAction(payload: {
 
   return {
     ok: true,
-    message: "Restaurant settings saved successfully.",
+    message: "Restaurant branding, theme, and settings saved successfully.",
   };
 }
 

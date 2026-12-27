@@ -5,7 +5,6 @@ import {
   Check,
   Copy,
   ExternalLink,
-  Info,
   RefreshCw,
 } from "lucide-react";
 import { copyTextSyncFirst, copyTextToClipboard } from "@/lib/utils/clipboard";
@@ -41,35 +40,34 @@ export function ReviewDraftCard({
 
   const urlCheck = validateGoogleReviewUrl(googleReviewUrl);
 
-  async function handleCopyOnly() {
+  async function handleCopyStep() {
     setCopyError(null);
     const ok = await copyTextToClipboard(draftText);
     if (!ok) {
       setCopyError(
-        "Automatic copy was blocked by this browser. Long-press the review text above and tap Copy, or open Google Reviews below.",
+        "Automatic copy was blocked by this browser. Long-press the review box above and tap Copy.",
       );
       return;
     }
 
     setCopied(true);
     onCopied?.();
-    window.setTimeout(() => setCopied(false), 3500);
   }
 
   function handleCopyAndOpenGoogle() {
     setCopyError(null);
-    if (draftText.trim()) {
+    if (draftText.trim() && !copied) {
       const ok = copyTextSyncFirst(draftText);
       if (ok) {
         setCopied(true);
-        setOpenedAfterCopy(true);
         onCopied?.();
       } else {
         setCopyError(
-          "Clipboard access was blocked, so we opened Google anyway—you can long-press your text above to copy.",
+          "Clipboard access was blocked — you can long-press your text above to copy before pasting on Google.",
         );
       }
     }
+    setOpenedAfterCopy(true);
     onOpenGoogleLink?.();
   }
 
@@ -79,17 +77,16 @@ export function ReviewDraftCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-sm font-semibold text-ink">
-              3. Ready to Post on Google
+              Ready to Paste on Google
             </p>
             <p className="text-xs text-ink-muted">
-              Edit freely, then tap below to copy & open Google.
+              Edit freely, copy in 1 tap, then paste inside Google&apos;s review
+              box.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant={generationSource === "gemini" ? "brand" : "neutral"}>
-              {generationSource === "gemini"
-                ? "AI Polished"
-                : "Instant Draft"}
+              {generationSource === "gemini" ? "AI Polished" : "Instant Draft"}
             </Badge>
             <button
               type="button"
@@ -117,15 +114,64 @@ export function ReviewDraftCard({
 
         {copyError && <StatusBanner tone="warning">{copyError}</StatusBanner>}
 
-        {openedAfterCopy && (
-          <StatusBanner tone="success" title="Review Copied to Clipboard">
-            Tap and hold inside <strong>{restaurantName}</strong>&apos;s Google
-            review box and choose <strong>Paste</strong>.
+        {/* Visual 3-Step Reminder so guests don't tap stars and forget to paste */}
+        <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-canvas p-2 text-center text-[11px] border border-border-subtle">
+          <div
+            className={
+              copied
+                ? "rounded-lg bg-emerald-100/80 px-2 py-1.5 font-bold text-emerald-800"
+                : "rounded-lg bg-surface px-2 py-1.5 font-semibold text-ink"
+            }
+          >
+            {copied ? "1. Text Copied ✓" : "1. Tap Copy"}
+          </div>
+          <div className="rounded-lg bg-surface px-2 py-1.5 font-medium text-ink-muted">
+            2. Pick Stars
+          </div>
+          <div className="rounded-lg bg-surface px-2 py-1.5 font-medium text-ink-muted">
+            3. Hold &amp; Paste
+          </div>
+        </div>
+
+        {copied && (
+          <StatusBanner
+            tone="success"
+            title={
+              openedAfterCopy
+                ? "Google Opened — Now Hold & Paste"
+                : "Review Text Copied to Clipboard!"
+            }
+          >
+            Inside <strong>{restaurantName}</strong>&apos;s Google screen: pick
+            your stars, then <strong>long-press the empty comment box</strong>{" "}
+            and tap <strong>Paste</strong>.
           </StatusBanner>
         )}
 
-        {/* Primary 1-Tap Copy + Open Google Reviews CTA */}
         <div className="space-y-2">
+          {/* Step 1 explicit Copy CTA (prevents blind jump before clipboard succeeds) */}
+          <Button
+            type="button"
+            variant={copied ? "secondary" : "outline"}
+            size="md"
+            fullWidth
+            disabled={!draftText.trim()}
+            onClick={handleCopyStep}
+          >
+            {copied ? (
+              <>
+                <Check className="h-4 w-4 text-emerald-400" />
+                Step 1 Done: Text Copied — Tap Below to Open Google
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4" />
+                Step 1: Copy Review Text First
+              </>
+            )}
+          </Button>
+
+          {/* Primary Open Google CTA (also sync-copies if tapped directly) */}
           {urlCheck.valid ? (
             <a
               href={urlCheck.normalizedUrl}
@@ -139,7 +185,11 @@ export function ReviewDraftCard({
               })}
             >
               <Copy className="h-4 w-4" />
-              <span>Copy Review & Open Google Reviews</span>
+              <span>
+                {copied
+                  ? "Step 2: Open Google Reviews & Paste"
+                  : "Copy Review & Open Google Reviews"}
+              </span>
               <ExternalLink className="h-4 w-4" />
             </a>
           ) : (
@@ -147,36 +197,6 @@ export function ReviewDraftCard({
               This restaurant&apos;s Google review link is not configured properly.
             </StatusBanner>
           )}
-
-          <Button
-            type="button"
-            variant={copied ? "secondary" : "outline"}
-            size="md"
-            fullWidth
-            disabled={!draftText.trim()}
-            onClick={handleCopyOnly}
-          >
-            {copied ? (
-              <>
-                <Check className="h-4 w-4 text-emerald-400" />
-                Copied to Clipboard
-              </>
-            ) : (
-              <>
-                <Copy className="h-4 w-4" />
-                Copy Text Only
-              </>
-            )}
-          </Button>
-        </div>
-
-        <div className="flex items-start gap-2 rounded-xl bg-canvas p-3 text-xs text-ink-muted">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-          <p>
-            <strong>1-Tap shortcut:</strong> Tapping above copies your review
-            and opens Google. Long-press <strong>Paste</strong> inside Google
-            to submit if you wish.
-          </p>
         </div>
       </CardContent>
     </Card>

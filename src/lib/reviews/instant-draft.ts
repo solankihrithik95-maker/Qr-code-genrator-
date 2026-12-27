@@ -87,10 +87,9 @@ function buildHighlightClause(
 }
 
 /**
- * Generates an instant (0ms) grounded review draft strictly from the diner's
- * own experience note or tapped highlights (with optional selected dishes as
- * context). Dishes alone represent what someone ordered—not an opinion—so empty
- * highlights and empty notes return "" without inventing filler sentences.
+ * Generates an instant (0ms) conversational Google review draft strictly from
+ * the diner's own experience note or tapped reaction chips (plus selected
+ * dishes as context). Never invents ungrounded praise or ratings.
  */
 export function composeInstantDraft(input: InstantDraftInput): string {
   const {
@@ -124,14 +123,14 @@ export function composeInstantDraft(input: InstantDraftInput): string {
     if (hasDishes && highlightClause) {
       return `${pickBySeed(
         [
-          `${restaurantName} में ${dishesHi} ऑर्डर किया — ${highlightClause}।`,
-          `आज ${restaurantName} से ${dishesHi} लिया, ${highlightClause}।`,
-          `${dishesHi} (${restaurantName}) ट्राई किया और ${highlightClause}।`,
-          `${restaurantName} विज़िट करके ${dishesHi} खाया। ${capitalizeFirst(highlightClause)}।`,
-          `यहाँ ${restaurantName} में ${dishesHi} लिया — ${highlightClause}।`,
-          `${dishesHi} के लिए ${restaurantName} गया था; ${highlightClause}।`,
-          `आज का ऑर्डर ${restaurantName} से ${dishesHi} रहा, जहाँ ${highlightClause}।`,
-          `${restaurantName} पर ${dishesHi} ट्राई किया — ${highlightClause}।`,
+          `${restaurantName} में ${dishesHi} ट्राई किया — ${highlightClause}।`,
+          `आज ${restaurantName} पर ${dishesHi} खाया, ${highlightClause}।`,
+          `${restaurantName} विज़िट करके ${dishesHi} ऑर्डर किया। ${capitalizeFirst(highlightClause)}।`,
+          `${dishesHi} खाने ${restaurantName} आए थे, और ${highlightClause}।`,
+          `${restaurantName} से ${dishesHi} लिया — मुझे लगा कि ${highlightClause}।`,
+          `आज ${restaurantName} में ${dishesHi} का अनुभव अच्छा रहा; ${highlightClause}।`,
+          `यहाँ ${restaurantName} में ${dishesHi} लिया, जहाँ ${highlightClause}।`,
+          `${restaurantName} में ${dishesHi} ऑर्डर किया और ${highlightClause}।`,
         ],
         variationSeed,
       )}${noteSuffix}`;
@@ -140,9 +139,9 @@ export function composeInstantDraft(input: InstantDraftInput): string {
     if (hasDishes && note) {
       return `${pickBySeed(
         [
-          `${restaurantName} में ${dishesHi} ऑर्डर किया। ${note}`,
-          `आज ${restaurantName} से ${dishesHi} ट्राई किया। ${note}`,
-          `${dishesHi} (${restaurantName}): ${note}`,
+          `${restaurantName} में ${dishesHi} ट्राई किया। ${note}`,
+          `आज ${restaurantName} से ${dishesHi} ऑर्डर किया। ${note}`,
+          `${restaurantName} विज़िट करके ${dishesHi} लिया। ${note}`,
         ],
         variationSeed,
       )}`;
@@ -151,10 +150,10 @@ export function composeInstantDraft(input: InstantDraftInput): string {
     if (highlightClause) {
       return `${pickBySeed(
         [
-          `${restaurantName} में ${highlightClause}।`,
           `आज ${restaurantName} विज़िट किया — ${highlightClause}।`,
-          `${restaurantName} गया था, और ${highlightClause}।`,
-          `${capitalizeFirst(highlightClause)} (${restaurantName})।`,
+          `${restaurantName} गया था और यहाँ ${highlightClause}।`,
+          `${restaurantName} का अनुभव साझा कर रहा हूँ: ${highlightClause}।`,
+          `${restaurantName} में ${highlightClause}।`,
         ],
         variationSeed,
       )}${noteSuffix}`;
@@ -162,9 +161,9 @@ export function composeInstantDraft(input: InstantDraftInput): string {
 
     return `${pickBySeed(
       [
-        `${restaurantName} विज़िट किया। ${note}`,
-        `${restaurantName}: ${note}`,
-        `आज ${restaurantName} गया था। ${note}`,
+        `आज ${restaurantName} विज़िट किया। ${note}`,
+        `${restaurantName} के बारे में मेरा अनुभव: ${note}`,
+        `${restaurantName} गया था। ${note}`,
       ],
       variationSeed,
     )}`;
@@ -174,14 +173,14 @@ export function composeInstantDraft(input: InstantDraftInput): string {
     if (hasDishes && highlightClause) {
       return `${pickBySeed(
         [
-          `${restaurantName} mein ${dishesHinglish} try kiya — ${highlightClause}.`,
-          `Aaj ${restaurantName} se ${dishesHinglish} order kiya, ${highlightClause}.`,
-          `${dishesHinglish} at ${restaurantName} — ${highlightClause}.`,
-          `${restaurantName} gaya tha aur ${dishesHinglish} liya. ${capitalizeFirst(highlightClause)}.`,
-          `Yahan ${restaurantName} par ${dishesHinglish} khaya — ${highlightClause}.`,
-          `${restaurantName} se ${dishesHinglish} order kiya tha; ${highlightClause}.`,
-          `Aaj ${dishesHinglish} try kiya ${restaurantName} mein, aur ${highlightClause}.`,
-          `Stopped by ${restaurantName} for ${dishesHinglish} — ${highlightClause}.`,
+          `Aaj ${restaurantName} mein ${dishesHinglish} try kiya — ${highlightClause}.`,
+          `${restaurantName} par ${dishesHinglish} order kiya tha, ${highlightClause}.`,
+          `${restaurantName} visit kiya aur ${dishesHinglish} khaya. ${capitalizeFirst(highlightClause)}.`,
+          `${dishesHinglish} ke liye ${restaurantName} aaya tha — ${highlightClause}.`,
+          `Yahan ${restaurantName} mein ${dishesHinglish} liya aur ${highlightClause}.`,
+          `${restaurantName} se aaj ${dishesHinglish} try kiya; ${highlightClause}.`,
+          `Had ${dishesHinglish} at ${restaurantName} — ${highlightClause}.`,
+          `${restaurantName} mein ${dishesHinglish} khaya, jahan ${highlightClause}.`,
         ],
         variationSeed,
       )}${noteSuffix}`;
@@ -190,9 +189,9 @@ export function composeInstantDraft(input: InstantDraftInput): string {
     if (hasDishes && note) {
       return `${pickBySeed(
         [
-          `${restaurantName} mein ${dishesHinglish} order kiya. ${note}`,
-          `Aaj ${restaurantName} se ${dishesHinglish} try kiya. ${note}`,
-          `${dishesHinglish} at ${restaurantName}: ${note}`,
+          `Aaj ${restaurantName} mein ${dishesHinglish} try kiya. ${note}`,
+          `${restaurantName} se ${dishesHinglish} order kiya tha. ${note}`,
+          `Had ${dishesHinglish} at ${restaurantName}. ${note}`,
         ],
         variationSeed,
       )}`;
@@ -201,9 +200,9 @@ export function composeInstantDraft(input: InstantDraftInput): string {
     if (highlightClause) {
       return `${pickBySeed(
         [
-          `${restaurantName} mein ${highlightClause}.`,
           `Aaj ${restaurantName} visit kiya — ${highlightClause}.`,
-          `${restaurantName} gaya tha aur ${highlightClause}.`,
+          `${restaurantName} gaya tha aur yahan ${highlightClause}.`,
+          `${restaurantName} mein ${highlightClause}.`,
           `${capitalizeFirst(highlightClause)} at ${restaurantName}.`,
         ],
         variationSeed,
@@ -212,9 +211,9 @@ export function composeInstantDraft(input: InstantDraftInput): string {
 
     return `${pickBySeed(
       [
-        `${restaurantName} visit kiya. ${note}`,
-        `${restaurantName} ke baare mein: ${note}`,
-        `Aaj ${restaurantName} gaya tha. ${note}`,
+        `Aaj ${restaurantName} visit kiya. ${note}`,
+        `${restaurantName} ke baare mein experience: ${note}`,
+        `${restaurantName} gaya tha. ${note}`,
       ],
       variationSeed,
     )}`;
@@ -224,14 +223,14 @@ export function composeInstantDraft(input: InstantDraftInput): string {
   if (hasDishes && highlightClause) {
     return `${pickBySeed(
       [
-        `Ordered ${dishesEn} at ${restaurantName} — ${highlightClause}.`,
-        `Stopped by ${restaurantName} for ${dishesEn}, and ${highlightClause}.`,
-        `Tried ${dishesEn} from ${restaurantName} — ${highlightClause}.`,
-        `Had ${dishesEn} at ${restaurantName}. ${capitalizeFirst(highlightClause)}.`,
-        `Picked up ${dishesEn} at ${restaurantName}, where ${highlightClause}.`,
-        `Went to ${restaurantName} for ${dishesEn} and noticed ${highlightClause}.`,
-        `My order of ${dishesEn} at ${restaurantName}: ${highlightClause}.`,
-        `Visited ${restaurantName} today for ${dishesEn} — ${highlightClause}.`,
+        `Had ${dishesEn} at ${restaurantName} — ${highlightClause}.`,
+        `Visited ${restaurantName} today for ${dishesEn}, and ${highlightClause}.`,
+        `Ordered ${dishesEn} at ${restaurantName}; ${highlightClause}.`,
+        `Tried ${dishesEn} from ${restaurantName}. ${capitalizeFirst(highlightClause)}.`,
+        `Dropped into ${restaurantName} for ${dishesEn} and noticed ${highlightClause}.`,
+        `Got the ${dishesEn} at ${restaurantName} — ${highlightClause}.`,
+        `Ate at ${restaurantName} today (${dishesEn}) — ${highlightClause}.`,
+        `Went to ${restaurantName} for ${dishesEn}, where ${highlightClause}.`,
       ],
       variationSeed,
     )}${noteSuffix}`;
@@ -240,9 +239,9 @@ export function composeInstantDraft(input: InstantDraftInput): string {
   if (hasDishes && note) {
     return `${pickBySeed(
       [
-        `Ordered ${dishesEn} at ${restaurantName}. ${note}`,
+        `Had ${dishesEn} at ${restaurantName}. ${note}`,
         `Tried ${dishesEn} at ${restaurantName}. ${note}`,
-        `Had ${dishesEn} from ${restaurantName}. ${note}`,
+        `Ordered ${dishesEn} at ${restaurantName}. ${note}`,
       ],
       variationSeed,
     )}`;
@@ -251,9 +250,9 @@ export function composeInstantDraft(input: InstantDraftInput): string {
   if (highlightClause) {
     return `${pickBySeed(
       [
+        `Visited ${restaurantName} today — ${highlightClause}.`,
         `${capitalizeFirst(highlightClause)} at ${restaurantName}.`,
-        `Visited ${restaurantName} — ${highlightClause}.`,
-        `Stopped by ${restaurantName} today, and ${highlightClause}.`,
+        `Ate at ${restaurantName}, where ${highlightClause}.`,
         `At ${restaurantName}, ${highlightClause}.`,
       ],
       variationSeed,
@@ -262,9 +261,9 @@ export function composeInstantDraft(input: InstantDraftInput): string {
 
   return `${pickBySeed(
     [
-      `Visited ${restaurantName}. ${note}`,
-      `At ${restaurantName}: ${note}`,
-      `Stopped by ${restaurantName} today. ${note}`,
+      `Visited ${restaurantName} today. ${note}`,
+      `Shared from my visit to ${restaurantName}: ${note}`,
+      `Ate at ${restaurantName}. ${note}`,
     ],
     variationSeed,
   )}`;

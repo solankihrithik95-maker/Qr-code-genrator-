@@ -6,7 +6,9 @@ import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import type {
   MenuCategory,
   MenuItem,
+  MenuThemePreset,
   PublicRestaurantData,
+  RestaurantThemeConfig,
 } from "@/types/domain";
 
 export async function getPublicRestaurantBySlug(
@@ -36,7 +38,6 @@ export async function getPublicRestaurantBySlug(
     return { configured: true, data: null };
   }
 
-  // Selecting '*' supports both pre-007 schemas and post-007 public_enabled pause
   const { data: restaurant, error: restaurantError } = await supabase
     .from("restaurants")
     .select("*")
@@ -60,14 +61,14 @@ export async function getPublicRestaurantBySlug(
       .order("name", { ascending: true }),
     supabase
       .from("menu_items")
-      .select(
-        "id, restaurant_id, category_id, name, description, image_url, is_active, display_order",
-      )
+      .select("*")
       .eq("restaurant_id", restaurant.id)
       .eq("is_active", true)
       .order("display_order", { ascending: true })
       .order("name", { ascending: true }),
   ]);
+
+  const rawRestaurant = restaurant as Record<string, unknown>;
 
   return {
     configured: true,
@@ -81,6 +82,22 @@ export async function getPublicRestaurantBySlug(
         description: restaurant.description,
         google_review_url: restaurant.google_review_url,
         default_language: restaurant.default_language,
+        public_enabled: restaurant.public_enabled,
+        theme_preset:
+          (rawRestaurant.theme_preset as MenuThemePreset | undefined) ??
+          (restaurant.slug === "apnaa-thhikaanaa" ? "mustard_green" : "default"),
+        theme_config:
+          (rawRestaurant.theme_config as RestaurantThemeConfig | null | undefined) ??
+          null,
+        phone: (rawRestaurant.phone as string | null | undefined) ?? null,
+        address: (rawRestaurant.address as string | null | undefined) ?? null,
+        timings: (rawRestaurant.timings as string | null | undefined) ?? null,
+        highlights_badges: Array.isArray(rawRestaurant.highlights_badges)
+          ? (rawRestaurant.highlights_badges as string[])
+          : null,
+        footer_notes: Array.isArray(rawRestaurant.footer_notes)
+          ? (rawRestaurant.footer_notes as string[])
+          : null,
       },
       categories: (categoriesRes.data ?? []) as MenuCategory[],
       items: (itemsRes.data ?? []) as MenuItem[],

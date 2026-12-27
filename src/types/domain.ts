@@ -28,6 +28,35 @@ export type QrPlacementSource = (typeof QR_PLACEMENT_SOURCES)[number];
 export const QR_FLOW_MODES = ["direct", "assisted"] as const;
 export type QrFlowMode = (typeof QR_FLOW_MODES)[number];
 
+export const THEME_PRESET_IDS = [
+  "default",
+  "mustard_green",
+  "espresso_gold",
+  "royal_maroon",
+  "botanical_mint",
+] as const;
+export type MenuThemePreset = (typeof THEME_PRESET_IDS)[number];
+
+export const DIETARY_TAGS = [
+  "veg",
+  "jain",
+  "egg",
+  "non_veg",
+  "none",
+] as const;
+export type DietaryTag = (typeof DIETARY_TAGS)[number];
+
+export interface RestaurantThemeConfig {
+  canvasBg?: string | null;
+  primaryHex?: string | null;
+  accentHex?: string | null;
+  managedBy?: string | null;
+  subtitleBadge?: string | null;
+  deliveryLabel?: string | null;
+  itemTerm?: "dishes" | "services" | null;
+  heroImages?: string[] | null;
+}
+
 export function normalizeQrSource(raw?: string | null): QrPlacementSource {
   if (!raw || typeof raw !== "string") return "unknown";
   const normalized = raw.trim().toLowerCase();
@@ -51,6 +80,13 @@ export interface Restaurant {
   default_language: ReviewLanguage;
   public_enabled?: boolean;
   paused_at?: string | null;
+  theme_preset?: MenuThemePreset;
+  theme_config?: RestaurantThemeConfig | null;
+  phone?: string | null;
+  address?: string | null;
+  timings?: string | null;
+  highlights_badges?: string[] | null;
+  footer_notes?: string[] | null;
   created_at: string;
 }
 
@@ -76,6 +112,9 @@ export interface MenuItem {
   category_id: string | null;
   name: string;
   description: string | null;
+  price_label?: string | null;
+  dietary_tag?: DietaryTag | null;
+  is_popular?: boolean;
   image_url: string | null;
   is_active: boolean;
   display_order: number;
@@ -125,6 +164,13 @@ export interface PublicRestaurantData {
     | "google_review_url"
     | "default_language"
     | "public_enabled"
+    | "theme_preset"
+    | "theme_config"
+    | "phone"
+    | "address"
+    | "timings"
+    | "highlights_badges"
+    | "footer_notes"
   >;
   categories: MenuCategory[];
   items: MenuItem[];
