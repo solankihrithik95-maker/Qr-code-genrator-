@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bgS" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF3C4"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <linearGradient id="crust" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E59A3C"/>
+      <stop offset="100%" stop-color="#B46218"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="22" fill="url(#bgS)"/>
+  <ellipse cx="60" cy="94" rx="42" ry="8" fill="#000" fill-opacity="0.1"/>
+  <!-- Bottom toast layer -->
+  <polygon points="18,74 96,42 102,78 24,90" fill="url(#crust)"/>
+  <!-- Fresh veggies + cheese melt -->
+  <path d="M22,68 Q40,60 58,64 T96,56 L98,66 Q60,76 22,76 Z" fill="#16A34A"/>
+  <ellipse cx="44" cy="65" rx="9" ry="4" fill="#DC2626"/>
+  <ellipse cx="76" cy="59" rx="9" ry="4" fill="#DC2626"/>
+  <polygon points="24,65 95,46 88,62 32,72" fill="#FACC15"/>
+  <!-- Grill top slice -->
+  <polygon points="16,66 64,26 104,54 24,70" fill="#F6D08A" stroke="#C57B27" stroke-width="3" stroke-linejoin="round"/>
+  <line x1="36" y1="54" x2="72" y2="39" stroke="#A65E18" stroke-width="3" stroke-linecap="round"/>
+  <line x1="48" y1="60" x2="86" y2="45" stroke="#A65E18" stroke-width="3" stroke-linecap="round"/>
+</svg>

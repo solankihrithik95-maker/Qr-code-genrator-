@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="bgNR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="22" fill="url(#bgNR)"/>
+  <ellipse cx="60" cy="92" rx="34" ry="7" fill="#000" fill-opacity="0.1"/>
+  <!-- Wok bowl -->
+  <path d="M22,56 Q22,90 60,90 Q98,90 98,56 Z" fill="#1E293B"/>
+  <ellipse cx="60" cy="56" rx="38" ry="14" fill="#FEF3C7"/>
+  <!-- Golden noodles & colorful veg -->
+  <path d="M30,54 Q46,44 62,54 T90,52" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>
+  <path d="M34,60 Q50,52 66,60 T86,58" fill="none" stroke="#D97706" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M38,49 Q54,58 74,48" fill="none" stroke="#FBBF24" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="48" cy="53" r="3" fill="#DC2626"/>
+  <circle cx="70" cy="55" r="3" fill="#16A34A"/>
+  <circle cx="58" cy="48" r="2.5" fill="#16A34A"/>
+  <!-- Chopsticks -->
+  <line x1="76" y1="22" x2="46" y2="54" stroke="#9A3412" stroke-width="3" stroke-linecap="round"/>
+  <line x1="90" y1="26" x2="54" y2="57" stroke="#7C2D12" stroke-width="3" stroke-linecap="round"/>
+</svg>

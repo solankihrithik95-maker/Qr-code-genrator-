@@ -27,7 +27,7 @@ export const FIXTURE_PUBLIC_RESTAURANT: PublicRestaurantData = {
     phone: "8591604747",
     address:
       "Shop No.1, Northern Supremous, Off. S.V. Road, Opp. Northern Heights, Dahisar East, Mumbai - 400068",
-    timings: "09:00 AM to 12:00 AM",
+    timings: "08:00 AM to 11:30 PM",
     highlights_badges: ["Pure Veg", "Jain Food Available", "Free Home Delivery"],
     footer_notes: [
       "All rates are inclusive of tax.",

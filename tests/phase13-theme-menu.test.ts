@@ -90,6 +90,16 @@ describe("Phase 13: Custom Menu Themes, Pricing Bar & Full Apnaa Thhikaanaa Seed
     expect(fullSeed).toContain("Pav Bhaji");
     expect(fullSeed).toContain("Ukadiche Modak Ice Cream");
     expect(fullSeed).toContain("mustard_green");
+    expect(fullSeed).toContain("08:00 AM to 11:30 PM");
     expect(fullSeed).toContain("/images/apnaa/masala-dosa.jpg");
+
+    const itemRows = Array.from(
+      fullSeed.matchAll(/^\s*\(v_restaurant_id,\s*v_[a-z_]+,/gm),
+    );
+    const imageRows = Array.from(
+      fullSeed.matchAll(/'\/images\/apnaa\/[^']+\.(?:jpg|svg)'/g),
+    );
+    expect(itemRows.length).toBe(208);
+    expect(imageRows.length).toBeGreaterThanOrEqual(208);
   });
 });
