@@ -7,6 +7,39 @@ import {
 import { validateGoogleReviewUrl } from "./google-url";
 import { normalizeSlug, validateSlug } from "../utils/slug";
 
+function isSafeMediaUrl(val: string): boolean {
+  if (val.length > 300) return false;
+  if (val.startsWith("/images/") && !val.includes("..") && !val.startsWith("//")) {
+    return /^\/images\/[a-zA-Z0-9/._-]+$/.test(val);
+  }
+  try {
+    const parsed = new URL(val);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const safeImageUrlSchema = z
+  .string()
+  .trim()
+  .max(300, "Image URL must be 300 characters or fewer.")
+  .refine(
+    isSafeMediaUrl,
+    "Image URL must use HTTPS or a valid local /images/ path.",
+  );
+
+export const optionalSafeMediaUrlSchema = z
+  .string()
+  .trim()
+  .nullable()
+  .optional()
+  .transform((val) => (val && val.length > 0 ? val : null))
+  .refine(
+    (val) => val === null || isSafeMediaUrl(val),
+    "Image URL must use HTTPS or a valid local /images/ path.",
+  );
+
 const hexColorSchema = z
   .string()
   .trim()
@@ -91,7 +124,7 @@ export const restaurantProfileSchema = z.object({
       subtitleBadge: z.string().trim().max(60).nullable().optional(),
       deliveryLabel: z.string().trim().max(60).nullable().optional(),
       itemTerm: z.enum(["dishes", "services"]).nullable().optional(),
-      heroImages: z.array(z.string().trim().max(300)).max(6).nullable().optional(),
+      heroImages: z.array(safeImageUrlSchema).max(6).nullable().optional(),
     })
     .optional(),
 });

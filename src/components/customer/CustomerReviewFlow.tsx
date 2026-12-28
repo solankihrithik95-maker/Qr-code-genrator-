@@ -13,7 +13,10 @@ import {
   X,
 } from "lucide-react";
 import { AGENCY_NAME, AGENCY_WEBSITE_URL, PRODUCT_NAME } from "@/lib/brand";
-import { getPhotoCreditsForItems } from "@/lib/data/photo-credits";
+import {
+  getPhotoCreditsForItems,
+  isIllustrativeMenuPhoto,
+} from "@/lib/data/photo-credits";
 import {
   EXPERIENCE_HIGHLIGHTS,
   MAX_HIGHLIGHT_SELECTION,
@@ -36,6 +39,7 @@ import { cn } from "@/lib/utils/cn";
 import { Badge, Button, Card, CardContent, StatusBanner } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/button";
 import { DishSelector } from "./DishSelector";
+import { MenuPhotoTile } from "./MenuPhotoTile";
 import { ReviewDraftCard } from "./ReviewDraftCard";
 
 const VARIATION_POOL_SIZE = 24;
@@ -80,9 +84,23 @@ export function CustomerReviewFlow({
     [items],
   );
 
+  const heroImages = useMemo(
+    () => restaurant.theme_config?.heroImages ?? [],
+    [restaurant.theme_config],
+  );
+
+  const hasIllustrativeHeroImages = useMemo(
+    () => heroImages.some((src) => isIllustrativeMenuPhoto(src)),
+    [heroImages],
+  );
+
   const photoCredits = useMemo(
-    () => getPhotoCreditsForItems(items.map((item) => item.image_url)),
-    [items],
+    () =>
+      getPhotoCreditsForItems([
+        ...items.map((item) => item.image_url),
+        ...heroImages,
+      ]),
+    [items, heroImages],
   );
 
   const [step, setStep] = useState<DinerTab>(hasActiveDishes ? "menu" : "review");
@@ -304,7 +322,6 @@ export function CustomerReviewFlow({
     publicAiEnabled &&
     (experienceNote.trim().length > 0 || highlightIds.length > 0);
 
-  const heroImages = restaurant.theme_config?.heroImages ?? [];
   const badges = restaurant.highlights_badges ?? [];
   const footerNotes = restaurant.footer_notes ?? [];
 
@@ -329,12 +346,15 @@ export function CustomerReviewFlow({
         <div className="mx-auto max-w-2xl px-4 py-4 space-y-3">
           <div className="flex items-center gap-3.5 min-w-0">
             {restaurant.logo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <MenuPhotoTile
                 src={restaurant.logo_url}
                 alt={`${restaurant.name} logo`}
-                style={{ borderColor: theme.borderHex }}
-                className="h-16 w-16 shrink-0 rounded-2xl object-cover border bg-white p-0.5 shadow-xs"
+                width={64}
+                height={64}
+                prioritize
+                theme={theme}
+                className="h-16 w-16 shrink-0 rounded-2xl bg-white p-0.5 shadow-xs"
+                imgClassName="rounded-xl object-cover"
               />
             ) : (
               <div
@@ -448,24 +468,33 @@ export function CustomerReviewFlow({
             </p>
           )}
 
-          {/* Optional Signature Photo Gallery (Matches printed brochure photo strip) */}
+          {/* Optional Signature Photo Gallery (Prioritized on first mobile render) */}
           {heroImages.length > 0 && step === "menu" && (
-            <div className="grid grid-cols-4 gap-2 pt-1">
-              {heroImages.slice(0, 4).map((src, idx) => (
-                <div
-                  key={`${src}-${idx}`}
-                  style={{ borderColor: theme.borderHex }}
-                  className="aspect-[4/3] overflow-hidden rounded-xl border bg-white shadow-2xs"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+            <div className="space-y-1.5 pt-1">
+              <div className="grid grid-cols-4 gap-2">
+                {heroImages.slice(0, 4).map((src, idx) => (
+                  <MenuPhotoTile
+                    key={`${src}-${idx}`}
                     src={src}
                     alt={`${restaurant.name} specialty dish ${idx + 1}`}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
+                    width={160}
+                    height={120}
+                    prioritize
+                    illustrative={isIllustrativeMenuPhoto(src)}
+                    showSampleBadge={false}
+                    theme={theme}
+                    className="aspect-[4/3] rounded-xl shadow-2xs"
                   />
-                </div>
-              ))}
+                ))}
+              </div>
+              {hasIllustrativeHeroImages && (
+                <p
+                  style={{ color: theme.mutedHex }}
+                  className="text-[11px] leading-snug"
+                >
+                  Sample food photos shown for illustration — actual serving may vary.
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -880,7 +909,7 @@ export function CustomerReviewFlow({
         {photoCredits.length > 0 && (
           <details className="mx-auto max-w-md px-4 text-[10px]">
             <summary className="cursor-pointer opacity-75 hover:opacity-100">
-              Photo credits ({photoCredits.length} CC-licensed food photos)
+              Photo credits ({photoCredits.length} CC-licensed illustrative photos)
             </summary>
             <ul
               style={{

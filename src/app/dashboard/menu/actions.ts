@@ -10,34 +10,13 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   menuCategorySchema,
   menuItemSchema,
+  optionalSafeMediaUrlSchema,
 } from "@/lib/validators/restaurant";
 import type { DietaryTag, MenuCategory, MenuItem } from "@/types/domain";
 
 const uuidSchema = z.string().uuid("Invalid identifier.");
 
-const optionalImageUrlSchema = z
-  .string()
-  .trim()
-  .nullable()
-  .optional()
-  .transform((val) => (val && val.length > 0 ? val : null))
-  .superRefine((val, ctx) => {
-    if (!val) return;
-    try {
-      const parsed = new URL(val);
-      if (parsed.protocol !== "https:") {
-        ctx.addIssue({
-          code: "custom",
-          message: "Image URL must use HTTPS.",
-        });
-      }
-    } catch {
-      ctx.addIssue({
-        code: "custom",
-        message: "Invalid image URL.",
-      });
-    }
-  });
+const optionalImageUrlSchema = optionalSafeMediaUrlSchema;
 
 export type MenuActionResult<T = undefined> =
   | { ok: true; message: string; data?: T }

@@ -14,6 +14,7 @@ import {
 } from "@/lib/security/rate-limit";
 import { sanitizeNextPath } from "@/lib/security/redirect";
 import { readBoundedJsonBody } from "@/lib/security/request";
+import { optionalSafeMediaUrlSchema } from "@/lib/validators/restaurant";
 import { generateReviewRequestSchema } from "@/lib/validators/review";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -203,5 +204,39 @@ describe("Phase 12: P0 Security Hardening & P1 Pilot Controls", () => {
       "utf8",
     );
     expect(genRoute).not.toContain("createAdminSupabaseClient() ?? publicSupabase");
+  });
+
+  it("blocks unsafe media schemes and configures baseline HTTP security headers", () => {
+    expect(
+      optionalSafeMediaUrlSchema.safeParse("/images/apnaa/upma.jpg").success,
+    ).toBe(true);
+    expect(
+      optionalSafeMediaUrlSchema.safeParse(
+        "https://zgwowefmatxwxhwtbaun.supabase.co/storage/v1/object/public/restaurant-assets/logo.png",
+      ).success,
+    ).toBe(true);
+
+    expect(
+      optionalSafeMediaUrlSchema.safeParse("javascript:alert(1)").success,
+    ).toBe(false);
+    expect(
+      optionalSafeMediaUrlSchema.safeParse("http://insecure.example.com/a.jpg")
+        .success,
+    ).toBe(false);
+    expect(
+      optionalSafeMediaUrlSchema.safeParse("data:text/html,<script>alert(1)</script>")
+        .success,
+    ).toBe(false);
+    expect(
+      optionalSafeMediaUrlSchema.safeParse("/images/../secrets.txt").success,
+    ).toBe(false);
+
+    const nextConfig = fs.readFileSync(
+      path.join(ROOT, "next.config.ts"),
+      "utf8",
+    );
+    expect(nextConfig).toContain("X-Frame-Options");
+    expect(nextConfig).toContain("X-Content-Type-Options");
+    expect(nextConfig).toContain("frame-ancestors 'none'");
   });
 });

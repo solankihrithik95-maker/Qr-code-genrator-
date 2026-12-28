@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Check, Search, Sparkles, UtensilsCrossed } from "lucide-react";
+import { isIllustrativeMenuPhoto } from "@/lib/data/photo-credits";
 import {
   formatPriceDisplay,
   MENU_THEME_PRESETS,
@@ -10,6 +11,7 @@ import {
 import { cn } from "@/lib/utils/cn";
 import type { DietaryTag, MenuCategory, MenuItem } from "@/types/domain";
 import { EmptyState } from "@/components/ui";
+import { MenuPhotoTile } from "./MenuPhotoTile";
 
 export function groupActiveItemsByCategory(
   categories: MenuCategory[],
@@ -110,6 +112,14 @@ export function DishSelector({
 
   const popularCount = useMemo(
     () => items.filter((item) => item.is_active && item.is_popular).length,
+    [items],
+  );
+
+  const hasIllustrativePhotos = useMemo(
+    () =>
+      items.some(
+        (item) => item.is_active && isIllustrativeMenuPhoto(item.image_url),
+      ),
     [items],
   );
 
@@ -260,61 +270,86 @@ export function DishSelector({
           description="Clear the search filter or select All categories."
         />
       ) : (
-        <div className="space-y-5">
-          {visibleGroups.map((group) => (
-            <section key={group.id} className="space-y-2.5">
-              {/* Theme-colored category banner matching printed menu headers */}
-              <div
-                style={{
-                  backgroundColor: theme.primaryHex,
-                  color: theme.primaryText,
-                }}
-                className="flex items-center justify-between rounded-xl px-3.5 py-2 shadow-xs"
-              >
-                <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider">
-                  {group.name}
-                </h2>
-                <span className="text-[11px] font-medium opacity-85">
-                  {group.items.length}{" "}
-                  {group.items.length === 1 ? "item" : "items"}
-                </span>
-              </div>
+        (() => {
+          let renderedPhotoCount = 0;
+          return (
+            <div className="space-y-5">
+              {hasIllustrativePhotos && (
+                <p
+                  style={{ color: theme.mutedHex }}
+                  className="px-0.5 text-[11px] leading-snug"
+                >
+                  Dish thumbnails labeled{" "}
+                  <span className="font-semibold">Sample</span> are illustrative
+                  photos; actual serving may vary.
+                </p>
+              )}
 
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {group.items.map((item) => {
-                  const isSelected = selectedSet.has(item.id);
-                  const priceDisplay = formatPriceDisplay(item.price_label);
+              {visibleGroups.map((group) => (
+                <section key={group.id} className="space-y-2.5">
+                  {/* Theme-colored category banner matching printed menu headers */}
+                  <div
+                    style={{
+                      backgroundColor: theme.primaryHex,
+                      color: theme.primaryText,
+                    }}
+                    className="flex items-center justify-between rounded-xl px-3.5 py-2 shadow-xs"
+                  >
+                    <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider">
+                      {group.name}
+                    </h2>
+                    <span className="text-[11px] font-medium opacity-85">
+                      {group.items.length}{" "}
+                      {group.items.length === 1 ? "item" : "items"}
+                    </span>
+                  </div>
 
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => onToggleItem(item.id)}
-                      aria-pressed={isSelected}
-                      style={{
-                        backgroundColor: isSelected
-                          ? theme.cardAltBg
-                          : theme.surfaceBg,
-                        borderColor: isSelected
-                          ? theme.primaryHex
-                          : theme.borderHex,
-                        color: theme.inkHex,
-                      }}
-                      className={cn(
-                        "flex min-h-16 w-full items-center gap-3 rounded-2xl border p-3 text-left transition-all cursor-pointer select-none shadow-2xs",
-                        isSelected && "ring-2 ring-offset-0",
-                      )}
-                    >
-                      {item.image_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={item.image_url}
-                          alt={item.name}
-                          loading="lazy"
-                          style={{ borderColor: theme.borderHex }}
-                          className="h-14 w-14 shrink-0 rounded-xl object-cover border bg-white"
-                        />
-                      ) : null}
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {group.items.map((item) => {
+                      const isSelected = selectedSet.has(item.id);
+                      const priceDisplay = formatPriceDisplay(item.price_label);
+                      const prioritizeThumb =
+                        Boolean(item.image_url) && renderedPhotoCount < 8;
+                      if (item.image_url) {
+                        renderedPhotoCount += 1;
+                      }
+                      const illustrative = isIllustrativeMenuPhoto(
+                        item.image_url,
+                      );
+
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => onToggleItem(item.id)}
+                          aria-pressed={isSelected}
+                          style={{
+                            backgroundColor: isSelected
+                              ? theme.cardAltBg
+                              : theme.surfaceBg,
+                            borderColor: isSelected
+                              ? theme.primaryHex
+                              : theme.borderHex,
+                            color: theme.inkHex,
+                          }}
+                          className={cn(
+                            "flex min-h-16 w-full items-center gap-3 rounded-2xl border p-3 text-left transition-all cursor-pointer select-none shadow-2xs",
+                            isSelected && "ring-2 ring-offset-0",
+                          )}
+                        >
+                          {item.image_url ? (
+                            <MenuPhotoTile
+                              src={item.image_url}
+                              alt={item.name}
+                              width={56}
+                              height={56}
+                              prioritize={prioritizeThumb}
+                              illustrative={illustrative}
+                              showSampleBadge
+                              theme={theme}
+                              className="h-14 w-14 shrink-0 rounded-xl"
+                            />
+                          ) : null}
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -380,8 +415,10 @@ export function DishSelector({
                 })}
               </div>
             </section>
-          ))}
-        </div>
+              ))}
+            </div>
+          );
+        })()
       )}
     </div>
   );

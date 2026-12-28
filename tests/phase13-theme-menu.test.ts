@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { getPhotoCreditsForItems } from "@/lib/data/photo-credits";
+import {
+  getPhotoCreditsForItems,
+  isIllustrativeMenuPhoto,
+} from "@/lib/data/photo-credits";
 import {
   formatPriceDisplay,
   MENU_THEME_PRESETS,
@@ -124,5 +127,13 @@ describe("Phase 13: Custom Menu Themes, Pricing Bar & Full Apnaa Thhikaanaa Seed
     const credits = getPhotoCreditsForItems(["/images/apnaa/upma.jpg"]);
     expect(credits).toHaveLength(1);
     expect(credits[0].license).toContain("CC BY");
+
+    expect(isIllustrativeMenuPhoto("/images/apnaa/upma.jpg")).toBe(true);
+    expect(isIllustrativeMenuPhoto("/images/apnaa/logo.svg")).toBe(false);
+    expect(
+      isIllustrativeMenuPhoto(
+        "https://zgwowefmatxwxhwtbaun.supabase.co/storage/v1/object/public/restaurant-assets/custom.jpg",
+      ),
+    ).toBe(false);
   });
 });

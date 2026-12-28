@@ -9,16 +9,11 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     service: "qr-review-assistant",
+    status: "healthy",
     timestamp: new Date().toISOString(),
-    readiness: {
-      supabaseConfigured:
-        env.supabaseUrlConfigured && env.supabaseAnonKeyConfigured,
-      supabaseServiceRoleConfigured: env.supabaseServiceRoleConfigured,
-      geminiConfigured: env.geminiConfigured,
-      publicGeminiEnabled: env.publicGeminiEnabled,
-      ownerGbpGeminiEnabled: env.ownerGbpGeminiEnabled,
-      geminiModel: env.geminiModel,
-      appUrl: env.appUrl,
-    },
+    configured:
+      env.supabaseUrlConfigured &&
+      env.supabaseAnonKeyConfigured &&
+      env.supabaseServiceRoleConfigured,
   });
 }

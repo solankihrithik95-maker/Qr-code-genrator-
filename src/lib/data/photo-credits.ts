@@ -362,6 +362,16 @@ export const DISH_PHOTO_CREDITS: DishPhotoCredit[] = [
   }
 ];
 
+export function isIllustrativeMenuPhoto(
+  url: string | null | undefined,
+): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (trimmed.endsWith("/logo.svg")) return false;
+  return trimmed.startsWith("/images/apnaa/");
+}
+
 export function getPhotoCreditsForItems(
   imageUrls: Array<string | null | undefined>,
 ): DishPhotoCredit[] {
